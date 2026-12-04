@@ -30,18 +30,17 @@ services:
       # ANTIREBOTE_SEGUNDOS: ${ANTIREBOTE_SEGUNDOS:-60}
       ZONA_HORARIA: ${ZONA_HORARIA:-America/Ciudad_Juarez}
       # MODELO_PATH: /app/models/siamesa.pt
-    # volumes:
-      # Los pesos entrenados se montan en solo lectura
-      #- ./backend/models:/app/models:ro
+    volumes:
+      - ./backend:/app
+      # pesos entrenados se montan ene solo lectura
     depends_on:
       db:
         condition: service_healthy
     expose:
       - "8000"
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000
-    #>
-     # sh -c "alembic upgrade head &&
-      #       uvicorn app.main:app --host 0.0.0.0 --port 8000"
+    # usare este luego
+    # command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
 
   nginx:
     build:
