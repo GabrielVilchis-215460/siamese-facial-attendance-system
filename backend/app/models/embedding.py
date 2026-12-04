@@ -4,8 +4,7 @@ from typing import TYPE_CHECKING
 from sqlalchemy import DateTime, Float, ForeignKey, Index, String, func
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-
-#from .base import Base
+from app.config.base import Base 
 
 if TYPE_CHECKING:
     from .docente import Docente

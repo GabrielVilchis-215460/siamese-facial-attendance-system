@@ -1,8 +1,8 @@
 from datetime import datetime
 from sqlalchemy import CheckConstraint, DateTime, String, func
 from sqlalchemy.orm import Mapped, mapped_column
-#from .base import Base 
-#from .constants import Rol, sql_in
+from app.config.base import Base 
+from app.utils.constants import Rol, sql_in
 
 class Usuario(Base):
     """

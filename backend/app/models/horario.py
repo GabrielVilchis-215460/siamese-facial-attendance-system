@@ -3,8 +3,7 @@ from datetime import time
 from typing import TYPE_CHECKING
 from sqlalchemy import CheckConstraint, ForeignKey, Index, Integer, String, Time, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-
-#from .base import Base
+from app.config.base import Base 
 
 if TYPE_CHECKING:
     from .asistencia import Asistencia

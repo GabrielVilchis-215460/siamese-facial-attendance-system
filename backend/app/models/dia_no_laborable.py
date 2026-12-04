@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from sqlalchemy import Date, DateTime, String, func
 from sqlalchemy.orm import Mapped, mapped_column
-#from .base import Base
+from app.config.base import Base 
 
 class DiaNoLaborable(Base):
     """Día sin clases para toda la universidad (festivo o suspensión)."""

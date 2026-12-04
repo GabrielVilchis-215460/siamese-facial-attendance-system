@@ -1,10 +1,10 @@
 from __future__ import annotations
 from datetime import date, datetime
 from typing import TYPE_CHECKING
-from sqlalchemy import CheckConstraint, Date, DateTime, Float, ForeignKey, Indeex, String, UniqueConstraint, func
+from sqlalchemy import CheckConstraint, Date, DateTime, Float, ForeignKey, Index, String, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-#from .base import Base
-#from .constants import TipoAsistencia, sql_in
+from app.config.base import Base 
+from app.utils.constants import sql_in, TipoAsistencia
 
 if TYPE_CHECKING:
     from .docente import Docente
