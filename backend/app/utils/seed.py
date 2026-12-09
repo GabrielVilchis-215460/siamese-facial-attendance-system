@@ -2,7 +2,7 @@
 Script seed que genera docentes, horarios y asistencias simuladas para validar el modulo de analitica.
 Este script es capaz de generar mas registros que los estipulados en el protocolo de investigación, es decir
 
-- 80 docentes durante 6 semanas de clases tomando en cuenta los dias festivos.
+- 20 docentes durante 6 semanas de clases tomando en cuenta los dias festivos.
 
 Se corre desde /app dentro del contenedor del proyecto.
 
@@ -17,6 +17,7 @@ Con la misma --semilla produce siempre los mismos delta_min, ausencias y perfile
 Solo se simula `delta_min` (minutos respecto a la hora del bloque) y `distancia`;
 el estatus (Anticipado / Puntual / Con retraso) NO se guarda, se calcula después.
 Las ausencias no generan fila: son bloques sin entrada.
+El bloque son las clases a los cual un docente esta asignado
 """
 from __future__ import annotations
 import argparse, csv, math, os, random, unicodedata
