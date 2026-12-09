@@ -4,12 +4,12 @@ Se corre desde la terminal, en la carpeta backend/ (o en /app dentro del contene
 
 Desde la terminal local:
 
-    python -m scripts.sembrar_asistencias --docentes 20 --semanas 6 --semilla 42
-    python -m scripts.sembrar_asistencias --reset --perfiles perfiles_simulados.csv --salida asistencias_simuladas.csv
+    python -m scripts.seed --docentes 20 --semanas 6 --semilla 42
+    python -m scripts.seed --reset --perfiles perfiles_simulados.csv --salida asistencias_simuladas.csv
 
 Desde el contenedor:
 
-    docker compose exec backend python -m utils.sembrar_asistencias --reset --bloques-min 7 --bloques-max 7 --perfiles perfiles_simulados.csv --salida asistencias_simuladas.csv
+    docker compose exec backend python -m utils.seed --reset --bloques-min 7 --bloques-max 7 --perfiles perfiles_simulados.csv --salida asistencias_simuladas.csv
 
 Lee la conexión de DATABASE_URL (driver síncrono, p. ej. postgresql+psycopg://...).
 Con la misma --semilla produce siempre los mismos delta_min, ausencias y perfiles, se use o no
@@ -26,8 +26,8 @@ from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 from sqlalchemy import create_engine, delete, select
 from sqlalchemy.orm import Session
-from app.models import Asistencia, DiaNoLaborable, Docente, Embedding, Horario
-from app.utils.constants import TipoAsistencia
+from models import Asistencia, DiaNoLaborable, Docente, Embedding, Horario
+from utils.constants import TipoAsistencia
 
 # Constantes
 DOMINIO_SIM = "sim.docentes.test"  # marca los docentes simulados (para --reset)
