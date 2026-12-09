@@ -1,15 +1,14 @@
 """
 Script seed que genera docentes, horarios y asistencias simuladas para validar el modulo de analitica.
-Se corre desde la terminal, en la carpeta backend/ (o en /app dentro del contenedor).
+Este script es capaz de generar mas registros que los estipulados en el protocolo de investigación, es decir
 
-Desde la terminal local:
+- 80 docentes durante 6 semanas de clases tomando en cuenta los dias festivos.
 
-    python -m scripts.seed --docentes 20 --semanas 6 --semilla 42
-    python -m scripts.seed --reset --perfiles perfiles_simulados.csv --salida asistencias_simuladas.csv
+Se corre desde /app dentro del contenedor del proyecto.
 
 Desde el contenedor:
 
-    docker compose exec backend python -m utils.seed --reset --bloques-min 7 --bloques-max 7 --perfiles perfiles_simulados.csv --salida asistencias_simuladas.csv
+    docker compose exec backend python -m app.utils.seed --reset --bloques-min 7 --bloques-max 7 --perfiles perfiles_simulados.csv --salida asistencias_simuladas.csv
 
 Lee la conexión de DATABASE_URL (driver síncrono, p. ej. postgresql+psycopg://...).
 Con la misma --semilla produce siempre los mismos delta_min, ausencias y perfiles, se use o no
@@ -26,8 +25,8 @@ from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 from sqlalchemy import create_engine, delete, select
 from sqlalchemy.orm import Session
-from models import Asistencia, DiaNoLaborable, Docente, Embedding, Horario
-from utils.constants import TipoAsistencia
+from app.models import Asistencia, DiaNoLaborable, Docente, Embedding, Horario
+from app.utils.constants import TipoAsistencia
 
 # Constantes
 DOMINIO_SIM = "sim.docentes.test"  # marca los docentes simulados (para --reset)
@@ -55,6 +54,7 @@ class Perfil:
     pendiente: float = 0.0  # cambio de la media por semana (tendencia gradual)
     salto: float = 0.0  # desplazamiento brusco de la media desde `semana_cambio`
 
+# Estos perfiles solo son para caracterizar el posible comportamiento del docente basado en sus registros
 PERFILES = [
     Perfil("puntual", 0.35, mu0=-4.0, sd=3.0),
     Perfil("tendiente_retraso", 0.20, mu0=5.0, sd=4.0),
@@ -211,7 +211,8 @@ def main() -> None:
                                      tipo=TipoAsistencia.ENTRADA.value, distancia=dist_e, delta_min=delta,
                                      registrado_en=inicio_dt + timedelta(minutes=delta)))
                     registros_csv.append({"numero_empleado": d.numero_empleado, "materia": hor.materia,
-                                          "grupo": hor.grupo, "fecha": fecha.isoformat(),
+                                          "grupo": hor.grupo, "hora_inicio": hor.hora_inicio.strftime("%H:%M"),
+                                          "fecha": fecha.isoformat(),
                                           "tipo": TipoAsistencia.ENTRADA.value, "delta_min": delta,
                                           "distancia": dist_e,
                                           "registrado_en": (inicio_dt + timedelta(minutes=delta)).isoformat()})
@@ -227,7 +228,8 @@ def main() -> None:
                                      tipo=TipoAsistencia.SALIDA.value, distancia=dist_s, delta_min=delta_s,
                                      registrado_en=fin_dt + timedelta(minutes=delta_s)))
                     registros_csv.append({"numero_empleado": d.numero_empleado, "materia": hor.materia,
-                                          "grupo": hor.grupo, "fecha": fecha.isoformat(),
+                                          "grupo": hor.grupo, "hora_inicio": hor.hora_inicio.strftime("%H:%M"),
+                                          "fecha": fecha.isoformat(),
                                           "tipo": TipoAsistencia.SALIDA.value, "delta_min": delta_s,
                                           "distancia": dist_s,
                                           "registrado_en": (fin_dt + timedelta(minutes=delta_s)).isoformat()})
