@@ -10,7 +10,7 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-# PyTorch (CPU) solo cuando ya exista un modelo exportado para servir.
+# Pytorch cpu
 ARG WITH_TORCH=false
 RUN if [ "$WITH_TORCH" = "true" ]; then \
       pip install --no-cache-dir torch torchvision --index-url https://download.pytorch.org/whl/cpu ; \

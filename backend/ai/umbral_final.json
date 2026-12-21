@@ -1,0 +1,4 @@
+{
+  "modelo": "resnet18_con_aug",
+  "umbral": 0.7143886089324951
+}
