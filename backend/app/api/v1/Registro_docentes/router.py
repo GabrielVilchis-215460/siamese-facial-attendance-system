@@ -28,7 +28,7 @@ from app.api.v1.Registro_docentes.service import (
 from app.ml.extractor import Extractor, ModeloNoDisponible, get_extractor
 from app.models import Docente, Embedding
 
-router = APIRouter(prefix="/docentes", tags=["docentes"])
+router = APIRouter(prefix="/docentes", tags=["Registro de docentes"])
 
 Texto80 = Annotated[str, Form(min_length=1, max_length=80)]
 _CORREO = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
