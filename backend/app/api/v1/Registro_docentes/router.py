@@ -21,7 +21,8 @@ from app.api.v1.Registro_docentes.service import (
     obtener_docente,
     ids_con_embedding_vigente,
     listar_docentes,
-    registrar_docente
+    registrar_docente,
+    recapturar_rostro
 
 )
 from app.ml.extractor import Extractor, ModeloNoDisponible, get_extractor
@@ -111,7 +112,7 @@ def detalle(docente_id: int, db: Session = Depends(get_db), aj: Ajustes = Depend
     return _salida(d, docente_id in ids_con_embedding_vigente(db, aj))
 
 @router.put("/{docente_id}/rostro", response_model=RostroOut)
-def recapturar_rostro(
+def reemplazar_rostro(
     docente_id: int,
     imagenes: Annotated[list[UploadFile], File()],
     db: Session = Depends(get_db),
