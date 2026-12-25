@@ -20,3 +20,6 @@ backend/models/*
 .DS_Store
 .idea/
 .vscode/
+backend/pruebas/yo
+backend/pruebas/otra
+backend/pruebas
