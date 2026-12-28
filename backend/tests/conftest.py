@@ -1,4 +1,4 @@
-"""Pruebas sin PostgreSQL ni PyTorch: SQLite en memoria y un extractor falso."""
+"""Pruebas con PostgreSQL ni PyTorch y un extractor falso."""
 from __future__ import annotations
 import cv2, pytest
 import numpy as np
