@@ -7,11 +7,11 @@ from fastapi.testclient import TestClient
 from sqlalchemy import JSON, create_engine, event
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
+from app.api.v1.Asistencia.router import router as router_asistencias
 from app.api.v1.Registro_docentes.router import get_extractor_dep, router
 from app.config.ajustes import Ajustes, get_ajustes
 from app.config.database import get_db
-from app.models import Embedding
-from app.config.base import Base
+from app.models import Base, Embedding
 
 # ARRAY(Float) es de PostgreSQL: en SQLite se usa JSON solo dentro de las pruebas.
 Embedding.__table__.c.vector.type = JSON()
@@ -46,6 +46,7 @@ def engine():
 def client(engine, ajustes):
     app = FastAPI()
     app.include_router(router)
+    app.include_router(router_asistencias)
 
     def _db():
         with Session(engine, expire_on_commit=False) as s:
