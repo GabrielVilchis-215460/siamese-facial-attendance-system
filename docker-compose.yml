@@ -34,7 +34,7 @@ services:
       ENTRADA_TAMANO: ${ENTRADA_TAMANO:-160}
       ENTRADA_MEDIA: ${ENTRADA_MEDIA:-0.5}
       ENTRADA_DESV: ${ENTRADA_DESV:-0.5}
-      # ANTIREBOTE_SEGUNDOS: ${ANTIREBOTE_SEGUNDOS:-60}   # se usará en el registro de asistencia
+      ANTIREBOTE_SEGUNDOS: ${ANTIREBOTE_SEGUNDOS:-60}  
     volumes:
       - ./backend:/app
       # pesos entrenados se montan ene solo lectura
