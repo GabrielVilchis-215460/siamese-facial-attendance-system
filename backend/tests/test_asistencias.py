@@ -5,9 +5,9 @@ from zoneinfo import ZoneInfo
 import pytest
 from sqlalchemy import func, select
 from app.api.v1.Asistencia import service as svc
-from app.utils.status import Estatus, clasificar
+from app.utils.status import Status, clasificar
 from app.models import Asistencia, DiaNoLaborable, Docente, Horario
-from .conftest import ExtractorFalso, alta, capturas, png
+from tests.conftest import ExtractorFalso, alta, capturas, png
 
 TZ = ZoneInfo("America/Ciudad_Juarez")
 LUNES = date(2026, 12, 21)  # lunes del semestre 2026-2
@@ -38,8 +38,8 @@ def total(db) -> int:
 
 # status (AR-05)
 @pytest.mark.parametrize("delta, esperado", [
-    (-20, Estatus.ANTICIPADO), (-5.01, Estatus.ANTICIPADO), (-5, Estatus.PUNTUAL), (0, Estatus.PUNTUAL),
-    (10, Estatus.PUNTUAL), (10.01, Estatus.CON_RETRASO), (45, Estatus.CON_RETRASO),
+    (-20, Status.ANTICIPADO), (-5.01, Status.ANTICIPADO), (-5, Status.PUNTUAL), (0, Status.PUNTUAL),
+    (10, Status.PUNTUAL), (10.01, Status.CON_RETRASO), (45, Status.CON_RETRASO),
 ])
 def test_clasificar_con_limites_inclusivos(delta, esperado):
     assert clasificar(delta) == esperado
@@ -50,17 +50,17 @@ def test_entrada_puntual_guarda_delta_y_distancia(db, docente_id, ajustes):
     a, d, hor = marcar(db, ajustes, a_las(8, 58))
     assert (a.tipo, a.delta_min, a.horario_id, a.fecha) == ("entrada", -2.0, h.id, LUNES)
     assert a.distancia < 0.05 and d.id == docente_id
-    assert clasificar(a.delta_min) == Estatus.PUNTUAL
+    assert clasificar(a.delta_min) == Status.PUNTUAL
 
 def test_entrada_anticipada_y_con_retraso(db, docente_id, ajustes):
     bloque(db, docente_id, 9, 11)
     a, *_ = marcar(db, ajustes, a_las(8, 40))
-    assert a.delta_min == -20.0 and clasificar(a.delta_min) == Estatus.ANTICIPADO
+    assert a.delta_min == -20.0 and clasificar(a.delta_min) == Status.ANTICIPADO
 
 def test_entrada_con_retraso(db, docente_id, ajustes):
     bloque(db, docente_id, 9, 11)
     a, *_ = marcar(db, ajustes, a_las(9, 15))
-    assert a.delta_min == 15.0 and clasificar(a.delta_min) == Estatus.CON_RETRASO
+    assert a.delta_min == 15.0 and clasificar(a.delta_min) == Status.CON_RETRASO
 
 def test_salida_despues_de_la_entrada(db, docente_id, ajustes):
     bloque(db, docente_id, 9, 11)

@@ -22,7 +22,8 @@ from app.api.v1.Registro_docentes.service import embeddings_vigentes
 from app.ml.embeddings import distancias_euclidianas, normalizar_l2
 from app.ml.extractor import Extractor
 from app.ml.preprocesamiento import preparar_imagen
-from app.models import Asistencia, DiaNoLaborable, Docente, Horario, TipoAsistencia
+from app.models import Asistencia, DiaNoLaborable, Docente, Horario
+from app.utils.constants import TipoAsistencia
 
 # Clases con posibles errores de peticiones HTTP
 class ErrorAsistencia(Exception):
