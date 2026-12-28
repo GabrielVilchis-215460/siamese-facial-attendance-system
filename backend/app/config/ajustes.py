@@ -27,6 +27,11 @@ class Ajustes:
     imagenes_registro: int = 10
     max_imagen_bytes: int = 5 * 1024 * 1024
     min_lado_imagen: int = 200  # así el recorte (80 %) es >= 160 px y siempre se reduce, como en el entrenamiento
+    # Registro de asistencia
+    zona_horaria: str = "America/Ciudad_Juarez"
+    ventana_entrada_antes_min: int = 30  # la entrada de un bloque abre estos minutos antes de hora_inicio
+    ventana_salida_min: int = 30  # la salida abre/cierra estos minutos antes/después de hora_fin
+    antirebote_segundos: int = 60  # mínimo entre dos registros del mismo docente (0 = desactivado)
 
 _CLAVES_UMBRAL = ("umbral_distancia", "umbral", "threshold", "distance_threshold")
 
@@ -67,4 +72,8 @@ def get_ajustes() -> Ajustes:
         normalizar_embeddings=_bool("NORMALIZAR_EMBEDDINGS", d.normalizar_embeddings),
         umbral_distancia=umbral,
         imagenes_registro=int(e("IMAGENES_REGISTRO", d.imagenes_registro)),
+        zona_horaria=e("ZONA_HORARIA", d.zona_horaria),
+        ventana_entrada_antes_min=int(e("VENTANA_ENTRADA_ANTES_MIN", d.ventana_entrada_antes_min)),
+        ventana_salida_min=int(e("VENTANA_SALIDA_MIN", d.ventana_salida_min)),
+        antirebote_segundos=int(e("ANTIREBOTE_SEGUNDOS", d.antirebote_segundos)),
     )
