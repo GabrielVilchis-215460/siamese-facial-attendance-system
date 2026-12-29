@@ -1,7 +1,7 @@
 from __future__ import annotations
 from datetime import datetime
 from typing import TYPE_CHECKING
-from sqlalchemy import DateTime, Float, ForeignKey, Index, String, func
+from sqlalchemy import JSON, DateTime, Float, ForeignKey, Index, String, func
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.config.base import Base 
@@ -21,7 +21,7 @@ class Embedding(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     docente_id: Mapped[int] = mapped_column(ForeignKey("docentes.id", ondelete="RESTRICT"))
-    vector: Mapped[list[float]] = mapped_column(ARRAY(Float))  # L2-normalizado
+    vector: Mapped[list[float]] = mapped_column(ARRAY(Float).with_variant(JSON(), "sqlite"))  # L2-normalizado
     modelo_version: Mapped[str] = mapped_column(String(40))  # versión de la red que lo generó
     creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
