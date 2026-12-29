@@ -4,7 +4,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
 from sqlalchemy.orm import Session
 from app.utils.status import clasificar
-from app.api.v1.Asistencia.schemas import AsistenciaOut
+from app.api.v1.Asistencia.schemas import AsistenciaOut, BloqueOut
 from app.api.v1.Asistencia.service import (
     Antirebote,
     AsistenciaDuplicada,
@@ -78,3 +78,26 @@ def listar(
     db: Session = Depends(get_db),
 ) -> list[AsistenciaOut]:
     return [_salida(*f) for f in listar_asistencias(db, docente_id, desde, hasta, limite, desplazamiento)]
+
+def _bloque(b: BloqueAsistencia) -> BloqueOut:
+    a = b.asistencia
+    return BloqueOut(
+        fecha=b.fecha, docente_id=b.docente.id, docente=f"{b.docente.nombre} {b.docente.apellido}",
+        numero_empleado=b.docente.numero_empleado, materia=b.horario.materia, grupo=b.horario.grupo,
+        hora_inicio=b.horario.hora_inicio, hora_fin=b.horario.hora_fin,
+        estatus=b.estatus.value if b.estatus else None,
+        delta_min=a.delta_min if a else None, registrado_en=a.registrado_en if a else None,
+    )
+
+@router.get("/bloques", response_model=list[BloqueOut])
+def bloques(
+    desde: date,
+    hasta: date,
+    docente_id: int | None = None,
+    db: Session = Depends(get_db),
+    aj: Ajustes = Depends(get_ajustes),
+) -> list[BloqueOut]:
+    """Actividades programadas del periodo con su estatus. `estatus` nulo = pendiente; Ausente se calcula."""
+    if hasta < desde or (hasta - desde).days > 366:
+        raise HTTPException(422, "Rango de fechas inválido (máximo 366 días)")
+    return [_bloque(b) for b in bloques_del_periodo(db, desde, hasta, aj, docente_id)]

@@ -228,3 +228,62 @@ def listar_asistencias(
         q = q.where(Asistencia.fecha <= hasta)
     q = q.order_by(Asistencia.registrado_en.desc(), Asistencia.id.desc()).limit(limite).offset(desplazamiento)
     return [tuple(f) for f in session.execute(q)]
+
+@dataclass(frozen=True)
+class BloqueAsistencia:
+    """Una actividad programada en una fecha, con su asistencia (si existe) y su estatus."""
+
+    fecha: date
+    docente: Docente
+    horario: Horario
+    asistencia: Asistencia | None
+    estatus: Estatus | None  # None = pendiente (la actividad aún no concluye)
+
+def bloques_del_periodo(
+    session: Session,
+    desde: date,
+    hasta: date,
+    aj: Ajustes,
+    docente_id: int | None = None,
+    ahora: datetime | None = None,
+) -> list[BloqueAsistencia]:
+    """Todas las actividades programadas del periodo, con su estatus.
+
+    Ausente = actividad ya concluida (hora de fin pasada), en día laborable, sin asistencia.
+    Las ausencias no son filas: se calculan aquí. Docentes deshabilitados: solo hasta su baja.
+    """
+    tz = ZoneInfo(aj.zona_horaria)
+    t = (ahora or datetime.now(tz)).astimezone(tz)
+    dias = [desde + timedelta(days=i) for i in range((hasta - desde).days + 1)]
+    semestres = {semestre_de(d) for d in dias}
+
+    q = (select(Horario, Docente).join(Docente, Docente.id == Horario.docente_id)
+         .where(Horario.semestre.in_(semestres)))
+    if docente_id is not None:
+        q = q.where(Horario.docente_id == docente_id)
+    horarios = [tuple(f) for f in session.execute(q.order_by(Horario.hora_inicio, Horario.id))]
+
+    no_laborables = set(session.scalars(
+        select(DiaNoLaborable.fecha).where(DiaNoLaborable.fecha.between(desde, hasta))))
+    registradas = {(a.horario_id, a.fecha): a for a in session.scalars(
+        select(Asistencia).where(Asistencia.fecha.between(desde, hasta),
+                                 Asistencia.tipo == TipoAsistencia.ENTRADA.value))}
+
+    salida: list[BloqueAsistencia] = []
+    for fecha in dias:
+        if fecha in no_laborables:
+            continue
+        for h, d in horarios:
+            if h.semestre != semestre_de(fecha) or h.dia_semana != fecha.weekday():
+                continue
+            if d.deshabilitado_en is not None and fecha > d.deshabilitado_en.astimezone(tz).date():
+                continue
+            a = registradas.get((h.id, fecha))
+            if a is not None:
+                estatus: Estatus | None = clasificar(a.delta_min)
+            elif _dt(fecha, h.hora_fin, tz) <= t:
+                estatus = clasificar(None)  # Ausente
+            else:
+                estatus = None
+            salida.append(BloqueAsistencia(fecha, d, h, a, estatus))
+    return salida

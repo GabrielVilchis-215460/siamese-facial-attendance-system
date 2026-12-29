@@ -10,7 +10,7 @@ def _bool(nombre: str, defecto: bool) -> bool:
 @dataclass(frozen=True)
 class Ajustes:
     # Modelo
-    modelo_path: str = "/app/ai/modelo_siamesa-v1.pt"
+    modelo_path: str = "/app/models/siamesa.pt"
     modelo_version: str = "siamesa-v1"  # se guarda en embeddings.modelo_version (máx. 40 car.)
     # Entrada de la red
     entrada_tamano: int = 160  # lado del cuadrado de entrada, en píxeles
@@ -21,7 +21,7 @@ class Ajustes:
     recorte_cx: float = 0.5
     recorte_cy: float = 0.5
     # Embeddings
-    normalizar_embeddings: bool = True  # el promedio se re-normaliza a norma 1 (o L2)
+    normalizar_embeddings: bool = True  # el promedio se re-normaliza a norma 1 (L2)
     umbral_distancia: float = 0.8  # distancia máxima de una captura al promedio (UMBRAL_PATH o UMBRAL_DISTANCIA)
     # Alta de docentes (AR-08)
     imagenes_registro: int = 10
@@ -29,9 +29,6 @@ class Ajustes:
     min_lado_imagen: int = 200  # así el recorte (80 %) es >= 160 px y siempre se reduce, como en el entrenamiento
     # Registro de asistencia
     zona_horaria: str = "America/Ciudad_Juarez"
-    ventana_entrada_antes_min: int = 30  # la entrada de un bloque abre estos minutos antes de hora_inicio
-    ventana_salida_min: int = 30  # la salida abre/cierra estos minutos antes/después de hora_fin
-    antirebote_segundos: int = 60  # mínimo entre dos registros del mismo docente (0 = desactivado)
 
 _CLAVES_UMBRAL = ("umbral_distancia", "umbral", "threshold", "distance_threshold")
 
@@ -73,7 +70,4 @@ def get_ajustes() -> Ajustes:
         umbral_distancia=umbral,
         imagenes_registro=int(e("IMAGENES_REGISTRO", d.imagenes_registro)),
         zona_horaria=e("ZONA_HORARIA", d.zona_horaria),
-        ventana_entrada_antes_min=int(e("VENTANA_ENTRADA_ANTES_MIN", d.ventana_entrada_antes_min)),
-        ventana_salida_min=int(e("VENTANA_SALIDA_MIN", d.ventana_salida_min)),
-        antirebote_segundos=int(e("ANTIREBOTE_SEGUNDOS", d.antirebote_segundos)),
     )

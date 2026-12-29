@@ -27,14 +27,18 @@ class Status(str, enum.Enum):
     CON_RETRASO = "Con retraso"
     AUSENTE = "Ausente"
 
-def clasificar(delta_min: float, alfa: float = ALFA, tau: float = TAU, phi: float = PHI) -> Status:
-    """Anticipado: Δ < −α · Puntual: −α ≤ Δ ≤ τ · Con retraso: Δ > τ (límites inclusivos)."""
+def clasificar(delta_min: float | None, alfa: float = ALFA, tau: float = TAU) -> Status:
+    """Anticipado: Δ < −α · Puntual: −α ≤ Δ ≤ τ · Con retraso: Δ > τ (límites inclusivos).
+
+    `None` (no hay registro) es Ausente. Quien llama decide cuándo una actividad sin registro
+    ya cuenta como ausencia: solo cuando su hora de fin ya pasó; antes está pendiente.
+    """
+    if delta_min is None:
+        return Status.AUSENTE
     if delta_min < -alfa:
         return Status.ANTICIPADO
     if delta_min <= tau:
         return Status.PUNTUAL
-    if delta_min >= phi:
-            return Status.AUSENTE
     return Status.CON_RETRASO
 
 def semestre_de(fecha: date) -> str:

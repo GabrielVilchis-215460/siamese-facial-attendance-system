@@ -1,13 +1,13 @@
-"""Registro de asistencia: identificación, ventanas, AR-03/04/05/07/10. Sin PostgreSQL ni PyTorch."""
+"""Registro de asistencia según el protocolo: AR-01, 03, 04, 05, 07, 10. Sin PostgreSQL ni PyTorch."""
 from __future__ import annotations
 from datetime import date, datetime, time
 from zoneinfo import ZoneInfo
 import pytest
 from sqlalchemy import func, select
-from app.api.v1.Asistencia import service as svc
-from app.utils.status import Status, clasificar
+from app.asistencias import service as svc
+from app.utils.status import Estatus, clasificar
 from app.models import Asistencia, DiaNoLaborable, Docente, Horario
-from tests.conftest import ExtractorFalso, alta, capturas, png
+from .conftest import ExtractorFalso, alta, capturas, png
 
 TZ = ZoneInfo("America/Ciudad_Juarez")
 LUNES = date(2026, 12, 21)  # lunes del semestre 2026-2
@@ -38,54 +38,50 @@ def total(db) -> int:
 
 # status (AR-05)
 @pytest.mark.parametrize("delta, esperado", [
-    (-20, Status.ANTICIPADO), (-5.01, Status.ANTICIPADO), (-5, Status.PUNTUAL), (0, Status.PUNTUAL),
-    (10, Status.PUNTUAL), (10.01, Status.CON_RETRASO), (45, Status.CON_RETRASO),
+    (-20, Estatus.ANTICIPADO), (-5.01, Estatus.ANTICIPADO), (-5, Estatus.PUNTUAL), (0, Estatus.PUNTUAL),
+    (10, Estatus.PUNTUAL), (10.01, Estatus.CON_RETRASO), (45, Estatus.CON_RETRASO),
+    (None, Estatus.AUSENTE),
 ])
 def test_clasificar_con_limites_inclusivos(delta, esperado):
     assert clasificar(delta) == esperado
 
-# Entrada y salida
-def test_entrada_puntual_guarda_delta_y_distancia(db, docente_id, ajustes):
+def test_llegada_antes_del_inicio_se_liga_a_la_siguiente_actividad(db, docente_id, ajustes):
     h = bloque(db, docente_id, 9, 11)
     a, d, hor = marcar(db, ajustes, a_las(8, 58))
     assert (a.tipo, a.delta_min, a.horario_id, a.fecha) == ("entrada", -2.0, h.id, LUNES)
     assert a.distancia < 0.05 and d.id == docente_id
-    assert clasificar(a.delta_min) == Status.PUNTUAL
+    assert clasificar(a.delta_min) == Estatus.PUNTUAL
 
-def test_entrada_anticipada_y_con_retraso(db, docente_id, ajustes):
+def test_anticipado_y_con_retraso(db, docente_id, ajustes):
     bloque(db, docente_id, 9, 11)
+    bloque(db, docente_id, 13, 15)
     a, *_ = marcar(db, ajustes, a_las(8, 40))
-    assert a.delta_min == -20.0 and clasificar(a.delta_min) == Status.ANTICIPADO
+    assert a.delta_min == -20.0 and clasificar(a.delta_min) == Estatus.ANTICIPADO
+    b, *_ = marcar(db, ajustes, a_las(13, 15))
+    assert b.delta_min == 15.0 and clasificar(b.delta_min) == Estatus.CON_RETRASO
 
-def test_entrada_con_retraso(db, docente_id, ajustes):
+def test_llegada_con_la_actividad_en_curso_mide_el_retraso(db, docente_id, ajustes):
     bloque(db, docente_id, 9, 11)
-    a, *_ = marcar(db, ajustes, a_las(9, 15))
-    assert a.delta_min == 15.0 and clasificar(a.delta_min) == Status.CON_RETRASO
+    a, *_ = marcar(db, ajustes, a_las(10, 30))  # sin ventanas: sigue siendo la actividad en curso
+    assert a.delta_min == 90.0 and clasificar(a.delta_min) == Estatus.CON_RETRASO
 
-def test_salida_despues_de_la_entrada(db, docente_id, ajustes):
+def test_siempre_se_guarda_como_entrada(db, docente_id, ajustes):
     bloque(db, docente_id, 9, 11)
-    marcar(db, ajustes, a_las(9, 2))
-    a, *_ = marcar(db, ajustes, a_las(11, 5))
-    assert (a.tipo, a.delta_min) == ("salida", 5.0)
+    a, *_ = marcar(db, ajustes, a_las(9, 0))
+    assert a.tipo == "entrada"
 
-def test_salida_sin_entrada_no_se_registra(db, docente_id, ajustes):
+def test_termina_la_actividad_sin_registro_no_se_registra(db, docente_id, ajustes):
     bloque(db, docente_id, 9, 11)
-    with pytest.raises(svc.SinBloqueActivo):  # ya cerró la entrada y no hubo entrada previa
-        marcar(db, ajustes, a_las(10, 50))
+    with pytest.raises(svc.SinActividadPendiente) as e:
+        marcar(db, ajustes, a_las(11, 0))  # fin exclusivo: la actividad ya concluyó
+    assert "concluyeron" in str(e.value)
     assert total(db) == 0
 
-def test_entrada_fuera_de_ventana(db, docente_id, ajustes):
-    bloque(db, docente_id, 9, 11)
-    with pytest.raises(svc.SinBloqueActivo) as e:
-        marcar(db, ajustes, a_las(8, 20))  # la ventana abre 30 min antes
-    assert "no hay una clase" in str(e.value).lower()
-    assert total(db) == 0
-
-def test_docente_sin_clases_hoy(db, docente_id, ajustes):
+def test_docente_sin_actividades_hoy(db, docente_id, ajustes):
     bloque(db, docente_id, 9, 11, dia_semana=1)  # solo martes
-    with pytest.raises(svc.SinBloqueActivo) as e:
+    with pytest.raises(svc.SinActividadPendiente) as e:
         marcar(db, ajustes, a_las(9, 0))
-    assert "no tiene clases" in str(e.value).lower()
+    assert "no tiene actividades" in str(e.value)
 
 # AR-03: registro único
 def test_segundo_registro_conserva_el_primero(db, docente_id, ajustes):
@@ -96,32 +92,27 @@ def test_segundo_registro_conserva_el_primero(db, docente_id, ajustes):
     assert e.value.existente.id == primero.id
     assert total(db) == 1 and db.scalar(select(Asistencia.delta_min)) == -2.0
 
-def test_salida_repetida_es_duplicada(db, docente_id, ajustes):
+def test_repetir_antes_del_inicio_tambien_es_duplicado(db, docente_id, ajustes):
     bloque(db, docente_id, 9, 11)
-    marcar(db, ajustes, a_las(9, 0))
-    marcar(db, ajustes, a_las(11, 0))
+    marcar(db, ajustes, a_las(8, 40))
     with pytest.raises(svc.AsistenciaDuplicada):
-        marcar(db, ajustes, a_las(11, 10))
-    assert total(db) == 2
+        marcar(db, ajustes, a_las(8, 45))
+    assert total(db) == 1
 
-def test_consecutivos_salida_del_anterior_y_luego_entrada_del_siguiente(db, docente_id, ajustes):
+def test_repetir_no_registra_la_siguiente_actividad(db, docente_id, ajustes):
+    bloque(db, docente_id, 9, 11)
+    bloque(db, docente_id, 13, 15)
+    marcar(db, ajustes, a_las(9, 5))
+    with pytest.raises(svc.AsistenciaDuplicada):
+        marcar(db, ajustes, a_las(9, 30))  # la actividad en curso ya tiene asistencia
+    assert total(db) == 1
+
+def test_cada_actividad_tiene_su_propio_registro(db, docente_id, ajustes):
     a = bloque(db, docente_id, 9, 11, materia="A")
-    b = bloque(db, docente_id, 11, 13, materia="B")
-    marcar(db, ajustes, a_las(9, 0))
-    s, *_ = marcar(db, ajustes, a_las(10, 59, 30))
-    assert (s.tipo, s.horario_id) == ("salida", a.id)
-    with pytest.raises(svc.Antirebote) as e:  # 20 s después: aún dentro del antirebote
-        marcar(db, ajustes, a_las(10, 59, 50))
-    assert 0 < e.value.restante <= 60
-    n, *_ = marcar(db, ajustes, a_las(11, 1))
-    assert (n.tipo, n.horario_id, n.delta_min) == ("entrada", b.id, 1.0)
-
-def test_consecutivos_pasada_la_hora_gana_la_entrada_del_siguiente(db, docente_id, ajustes):
-    bloque(db, docente_id, 9, 11, materia="A")
-    b = bloque(db, docente_id, 11, 13, materia="B")
-    marcar(db, ajustes, a_las(9, 0))  # olvidó la salida de A
-    n, *_ = marcar(db, ajustes, a_las(11, 2))
-    assert (n.tipo, n.horario_id) == ("entrada", b.id)
+    b = bloque(db, docente_id, 11, 13, materia="B")  # consecutivas
+    x, *_ = marcar(db, ajustes, a_las(9, 0))
+    y, *_ = marcar(db, ajustes, a_las(11, 0))  # a las 11:00 en punto ya es la actividad B
+    assert (x.horario_id, y.horario_id, y.delta_min) == (a.id, b.id, 0.0)
 
 # --------------------------------------------------------------------------- AR-01 / AR-07
 def test_persona_desconocida_no_escribe_registro(db, docente_id, ajustes):
@@ -152,6 +143,38 @@ def test_dia_no_laborable(db, docente_id, ajustes):
         marcar(db, ajustes, a_las(9, 0))
     assert total(db) == 0
 
+def test_bloques_con_estatus_y_ausente(db, docente_id, ajustes):
+    bloque(db, docente_id, 9, 11, materia="A")    # registrada con 3 min de retraso
+    bloque(db, docente_id, 11, 13, materia="B")   # concluida sin registro -> Ausente
+    bloque(db, docente_id, 17, 19, materia="C")   # aún no concluye -> pendiente
+    marcar(db, ajustes, a_las(9, 3))
+    r = svc.bloques_del_periodo(db, LUNES, LUNES, ajustes, ahora=a_las(15, 0))
+    por_materia = {b.horario.materia: b for b in r}
+    assert por_materia["A"].estatus == Estatus.PUNTUAL and por_materia["A"].asistencia.delta_min == 3.0
+    assert por_materia["B"].estatus == Estatus.AUSENTE and por_materia["B"].asistencia is None
+    assert por_materia["C"].estatus is None
+
+def test_ausente_cuenta_hasta_que_termina_la_actividad(db, docente_id, ajustes):
+    bloque(db, docente_id, 9, 11)
+    en_curso = svc.bloques_del_periodo(db, LUNES, LUNES, ajustes, ahora=a_las(10, 59))
+    concluida = svc.bloques_del_periodo(db, LUNES, LUNES, ajustes, ahora=a_las(11, 0))
+    assert en_curso[0].estatus is None and concluida[0].estatus == Estatus.AUSENTE
+
+def test_ausentes_omiten_festivos_otros_dias_y_docentes_dados_de_baja(db, docente_id, ajustes):
+    bloque(db, docente_id, 9, 11)                  # lunes
+    bloque(db, docente_id, 9, 11, dia_semana=1)    # martes
+    martes = date(2026, 12, 22)
+    db.add(DiaNoLaborable(fecha=martes, motivo="Suspensión"))
+    db.commit()
+    lunes2 = date(2026, 12, 28)
+    r = svc.bloques_del_periodo(db, LUNES, lunes2, ajustes, ahora=a_las(20, 0, dia=lunes2))
+    assert sorted(b.fecha for b in r) == [LUNES, lunes2]  # el martes festivo no cuenta
+    assert all(b.estatus == Estatus.AUSENTE for b in r)
+    db.get(Docente, docente_id).deshabilitar(a_las(12, 0, dia=LUNES))
+    db.commit()
+    r = svc.bloques_del_periodo(db, LUNES, lunes2, ajustes, ahora=a_las(20, 0, dia=lunes2))
+    assert [b.fecha for b in r] == [LUNES]  # tras la baja ya no se le exige asistencia
+
 @pytest.fixture
 def hora_fija(monkeypatch):
     """Congela datetime.now() del servicio (AR-04: la hora la pone el servidor)."""
@@ -166,7 +189,7 @@ def hora_fija(monkeypatch):
 def foto(cliente, imagen=ROSTRO):
     return cliente.post("/asistencias", files={"imagen": ("c.png", imagen, "image/png")})
 
-def test_api_registra_entrada_y_la_lista(client, db, docente_id, hora_fija):
+def test_api_registra_y_lista(client, db, docente_id, hora_fija):
     bloque(db, docente_id, 9, 11)
     hora_fija(a_las(9, 12))
     r = foto(client)
@@ -187,5 +210,17 @@ def test_api_codigos_de_error(client, db, docente_id, hora_fija):
     assert r.status_code == 409 and r.json()["detail"]["registro_existente"]["tipo"] == "entrada"
     hora_fija(a_las(14, 0))
     r = foto(client)
-    assert r.status_code == 422 and r.json()["detail"]["codigo"] == "sin_bloque_activo"
+    assert r.status_code == 422 and r.json()["detail"]["codigo"] == "sin_actividad"
     assert foto(client, b"no es una imagen").status_code == 422
+
+def test_api_bloques_incluye_ausentes(client, db, docente_id, hora_fija):
+    bloque(db, docente_id, 9, 11, materia="A")
+    bloque(db, docente_id, 11, 13, materia="B")
+    hora_fija(a_las(9, 0))
+    assert foto(client).status_code == 201
+    hora_fija(a_las(14, 0))
+    r = client.get("/asistencias/bloques", params={"desde": "2026-12-21", "hasta": "2026-12-21"})
+    assert r.status_code == 200
+    estatus = {b["materia"]: b["estatus"] for b in r.json()}
+    assert estatus == {"A": "Puntual", "B": "Ausente"}
+    assert client.get("/asistencias/bloques", params={"desde": "2026-12-22", "hasta": "2026-12-21"}).status_code == 422
