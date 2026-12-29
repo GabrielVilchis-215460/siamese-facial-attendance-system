@@ -1,5 +1,5 @@
 from __future__ import annotations
-import json, os
+import json, math, os
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -10,7 +10,7 @@ def _bool(nombre: str, defecto: bool) -> bool:
 @dataclass(frozen=True)
 class Ajustes:
     # Modelo
-    modelo_path: str = "/app/models/siamesa.pt"
+    modelo_path: str = str(Path(__file__).resolve().parents[2] / "ai" / "modelo_siamesa-v1.pt")
     modelo_version: str = "siamesa-v1"  # se guarda en embeddings.modelo_version (máx. 40 car.)
     # Entrada de la red
     entrada_tamano: int = 160  # lado del cuadrado de entrada, en píxeles
@@ -28,6 +28,7 @@ class Ajustes:
     max_imagen_bytes: int = 5 * 1024 * 1024
     min_lado_imagen: int = 200  # así el recorte (80 %) es >= 160 px y siempre se reduce, como en el entrenamiento
     # Registro de asistencia
+    antirebote_segundos: int = 60
     zona_horaria: str = "America/Ciudad_Juarez"
 
 _CLAVES_UMBRAL = ("umbral_distancia", "umbral", "threshold", "distance_threshold")
@@ -56,6 +57,8 @@ def get_ajustes() -> Ajustes:
     # El umbral sale del archivo de calibración si hay UMBRAL_PATH; si no, de UMBRAL_DISTANCIA.
     umbral_path = e("UMBRAL_PATH")
     umbral = leer_umbral(umbral_path) if umbral_path else float(e("UMBRAL_DISTANCIA", d.umbral_distancia))
+    if not math.isfinite(umbral) or umbral < 0:
+        raise ValueError("El umbral de distancia debe ser finito y no negativo")
     return Ajustes(
         modelo_path=modelo_path,
         # Por defecto la versión es el nombre del archivo del modelo (p. ej. modelo_siamesa-v1)
@@ -69,5 +72,6 @@ def get_ajustes() -> Ajustes:
         normalizar_embeddings=_bool("NORMALIZAR_EMBEDDINGS", d.normalizar_embeddings),
         umbral_distancia=umbral,
         imagenes_registro=int(e("IMAGENES_REGISTRO", d.imagenes_registro)),
+        antirebote_segundos=int(e("ANTIREBOTE_SEGUNDOS", d.antirebote_segundos)),
         zona_horaria=e("ZONA_HORARIA", d.zona_horaria),
     )
