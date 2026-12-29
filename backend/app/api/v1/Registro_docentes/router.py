@@ -1,5 +1,5 @@
 """
-faltaria docstrings maybe
+Alta, consulta y actualización del rostro de docentes.
 Pendiente (AR-09): proteger estas rutas para que solo las use un administrador.
 """
 from __future__ import annotations
@@ -22,8 +22,7 @@ from app.api.v1.Registro_docentes.service import (
     ids_con_embedding_vigente,
     listar_docentes,
     registrar_docente,
-    recapturar_rostro
-
+    recapturar_rostro,
 )
 from app.ml.extractor import Extractor, ModeloNoDisponible, get_extractor
 from app.models import Docente, Embedding
@@ -42,6 +41,8 @@ def get_extractor_dep() -> Extractor:
 
 
 def _leer(archivos: list[UploadFile], aj: Ajustes) -> list[bytes]:
+    if len(archivos) != aj.imagenes_registro:
+        raise CantidadImagenesIncorrecta(aj.imagenes_registro, len(archivos))
     # Lee a lo mucho el máximo permitido +1 byte para detectar excesos sin cargar todo.
     return [a.file.read(aj.max_imagen_bytes + 1) for a in archivos]
 
@@ -82,7 +83,9 @@ def registrar(
     aj: Ajustes = Depends(get_ajustes),
 ) -> DocenteOut:
     """Da de alta al docente y guarda su embedding promedio. Las imágenes no se conservan."""
-    if not _CORREO.match(correo):
+    if not all(valor.strip() for valor in (numero_empleado, nombre, apellido)):
+        raise HTTPException(422, "El número de empleado, nombre y apellido son obligatorios")
+    if not _CORREO.fullmatch(correo.strip()):
         raise HTTPException(422, "El correo no es válido")
     datos = DatosDocente(numero_empleado.strip(), nombre.strip(), apellido.strip(), correo.strip().lower())
     try:

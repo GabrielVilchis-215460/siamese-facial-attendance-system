@@ -6,7 +6,7 @@ Flujo de `registrar_asistencia` (una captura de la terminal):
   3. Toma la hora del servidor (AR-04) y el horario guardado en la BD (AR-10).
   4. Elige bloque y tipo (entrada/salida) según ventanas de tiempo.
   5. Guarda una fila con distancia y delta_min (AR-03: solo se conserva el primer registro).
-El estatus de puntualidad no se guarda (AR-05): ver `estatus.clasificar`.
+El estatus de puntualidad no se guarda (AR-05): ver `app.utils.status.clasificar`.
 """
 from __future__ import annotations
 from dataclasses import dataclass
@@ -16,12 +16,12 @@ import numpy as np
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
-from app.utils.status import semestre_de
+from app.utils.status import Status, clasificar, semestre_de
 from app.config.ajustes import Ajustes
 from app.api.v1.Registro_docentes.service import embeddings_vigentes
-from app.ml.embeddings import distancias_euclidianas, normalizar_l2
+from app.ml.embeddings import distancias_euclidianas, filas_invalidas, normalizar_l2
 from app.ml.extractor import Extractor
-from app.ml.preprocesamiento import preparar_imagen
+from app.ml.preprocesamiento import ImagenInvalida, preparar_imagen
 from app.models import Asistencia, DiaNoLaborable, Docente, Horario
 from app.utils.constants import TipoAsistencia
 
@@ -82,6 +82,8 @@ def identificar(session: Session, embedding: np.ndarray, aj: Ajustes) -> tuple[i
     ids = list(vigentes)
     matriz = np.asarray([vigentes[i] for i in ids], dtype=np.float32)
     dist = distancias_euclidianas(matriz, embedding.astype(np.float32))
+    # Una distancia NaN no debe eludir la comparación con el umbral.
+    dist = np.where(np.isfinite(dist), dist, np.inf)
     k = int(np.argmin(dist))
     if float(dist[k]) > aj.umbral_distancia:
         raise RostroNoReconocido(float(dist[k]), aj.umbral_distancia)
@@ -101,15 +103,16 @@ class _Ventanas:
     salida: tuple[datetime, datetime]
 
     @staticmethod
-    def de(h: Horario, fecha: date, tz: ZoneInfo, aj: Ajustes) -> "_Ventanas":
+    def de(h: Horario, fecha: date, tz: ZoneInfo) -> "_Ventanas":
         ini, fin = _dt(fecha, h.hora_inicio, tz), _dt(fecha, h.hora_fin, tz)
-        ms = timedelta(minutes=aj.ventana_salida_min)
+        anticipacion = timedelta(minutes=30)
+        margen_salida = timedelta(minutes=15)
         # La entrada cierra cuando abre la salida (nunca antes de hora_inicio).
-        cierra_entrada = max(ini, fin - ms)
+        cierra_entrada = max(ini, fin - margen_salida)
         return _Ventanas(
             inicio=ini, fin=fin,
-            entrada=(ini - timedelta(minutes=aj.ventana_entrada_antes_min), cierra_entrada),
-            salida=(fin - ms, fin + ms),
+            entrada=(ini - anticipacion, cierra_entrada),
+            salida=(fin - margen_salida, fin + margen_salida),
         )
 
 def _en(ventana: tuple[datetime, datetime], t: datetime) -> bool:
@@ -152,6 +155,8 @@ def registrar_asistencia(
     t = (ahora or datetime.now(tz)).astimezone(tz)  # AR-04: hora del servidor
     # ImagenInvalida (captura ilegible/pequeña) se propaga tal cual al router.
     emb = np.asarray(extractor.embeddings(preparar_imagen(imagen, aj)[None, ...]), dtype=np.float32)
+    if emb.ndim != 2 or emb.shape[0] != 1 or filas_invalidas(emb).any():
+        raise ImagenInvalida("No se obtuvo un embedding válido de la captura")
     if aj.normalizar_embeddings:  # igual que en el alta, antes de comparar
         emb = normalizar_l2(emb)
     emb = emb[0]
@@ -169,7 +174,7 @@ def registrar_asistencia(
         for a in session.scalars(select(Asistencia).where(
                 Asistencia.docente_id == docente_id, Asistencia.fecha == fecha)):
             registros.setdefault(a.horario_id, {})[a.tipo] = a
-    bloques = [(h, _Ventanas.de(h, fecha, tz, aj), registros[h.id]) for h in horarios]
+    bloques = [(h, _Ventanas.de(h, fecha, tz), registros[h.id]) for h in horarios]
 
     elegido = _elegir(bloques, t)
     if elegido is None:
@@ -237,7 +242,7 @@ class BloqueAsistencia:
     docente: Docente
     horario: Horario
     asistencia: Asistencia | None
-    estatus: Estatus | None  # None = pendiente (la actividad aún no concluye)
+    estatus: Status | None  # None = pendiente (la actividad aún no concluye)
 
 def bloques_del_periodo(
     session: Session,
@@ -280,7 +285,7 @@ def bloques_del_periodo(
                 continue
             a = registradas.get((h.id, fecha))
             if a is not None:
-                estatus: Estatus | None = clasificar(a.delta_min)
+                estatus: Status | None = clasificar(a.delta_min)
             elif _dt(fecha, h.hora_fin, tz) <= t:
                 estatus = clasificar(None)  # Ausente
             else:

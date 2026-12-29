@@ -1,10 +1,14 @@
 from __future__ import annotations
 import numpy as np
 
+def filas_invalidas(v: np.ndarray) -> np.ndarray:
+    """Una captura sin dirección o con valores no finitos no sirve para comparar."""
+    return ~np.isfinite(v).all(axis=1) | ~np.any(v != 0, axis=1)
+
 def normalizar_l2(v: np.ndarray) -> np.ndarray:
     norma = np.linalg.norm(v, axis=-1, keepdims=True)
-    if np.any(norma == 0):
-        raise ValueError("embedding con norma cero")
+    if not np.isfinite(norma).all() or np.any(norma == 0):
+        raise ValueError("embedding con norma no finita o cero")
     return v / norma
 
 def promediar(vectores: np.ndarray, normalizar: bool = True) -> np.ndarray:

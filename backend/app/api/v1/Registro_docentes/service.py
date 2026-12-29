@@ -9,7 +9,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from app.config.ajustes import Ajustes
-from app.ml.embeddings import distancias_euclidianas, normalizar_l2, promediar
+from app.ml.embeddings import distancias_euclidianas, filas_invalidas, normalizar_l2, promediar
 from app.ml.extractor import Extractor
 from app.ml.preprocesamiento import ImagenInvalida, preparar_imagen
 from app.models import Docente, Embedding
@@ -41,14 +41,12 @@ class ImagenesInvalidas(ErrorRegistro):
 class CapturasInconsistentes(ErrorRegistro):
     def __init__(self, indices: list[int], umbral: float) -> None:
         super().__init__(
-            "Algunas capturas no corresponden al mismo rostro que el resto "
-            f"(distancia al promedio mayor a {umbral})"
+            f"No se obtuvo un promedio consistente (distancia máxima admitida: {umbral})"
         )
         self.indices = indices  # números de imagen (desde 1)
         self.umbral = umbral
 
 # embedding promedio
-
 @dataclass(frozen=True)
 class EmbeddingPromedio:
     vector: list[float]
@@ -70,13 +68,17 @@ def extraer_embedding_promedio(
     vectores = np.asarray(extractor.embeddings(np.stack(tensores)), dtype=np.float32)
     if vectores.ndim != 2 or vectores.shape[0] != len(imagenes):
         raise RuntimeError(f"El modelo devolvió una forma inesperada: {vectores.shape}")
-    if aj.normalizar_embeddings:
-        vectores = normalizar_l2(vectores)
-
-    promedio = promediar(vectores, aj.normalizar_embeddings)
+    invalidas = np.flatnonzero(filas_invalidas(vectores))
+    if invalidas.size:
+        raise ImagenesInvalidas({int(i) + 1: "embedding inválido" for i in invalidas})
+    try:
+        if aj.normalizar_embeddings:
+            vectores = normalizar_l2(vectores)
+        promedio = promediar(vectores, aj.normalizar_embeddings)
+    except ValueError as exc:
+        raise CapturasInconsistentes(list(range(1, len(imagenes) + 1)), aj.umbral_distancia) from exc
     distancias = distancias_euclidianas(vectores, promedio)
-    # Sin detector de rostro no se puede verificar "un solo rostro" (AR-02); esta
-    # revisión detecta capturas vacías o de otra persona porque quedan lejos del resto.
+    # Esta medida de consistencia no comprueba la presencia ni el número de rostros (AR-02).
     lejanas = [i + 1 for i, d in enumerate(distancias) if d > aj.umbral_distancia]
     if lejanas:
         raise CapturasInconsistentes(lejanas, aj.umbral_distancia)

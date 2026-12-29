@@ -7,6 +7,8 @@ from app.utils.status import clasificar
 from app.api.v1.Asistencia.schemas import AsistenciaOut, BloqueOut
 from app.api.v1.Asistencia.service import (
     Antirebote,
+    BloqueAsistencia,
+    bloques_del_periodo,
     AsistenciaDuplicada,
     DiaNoLaborableError,
     ErrorAsistencia,
@@ -23,7 +25,7 @@ from app.ml.extractor import Extractor
 from app.ml.preprocesamiento import ImagenInvalida
 from app.models import Asistencia, Docente, Horario
 
-router = APIRouter(prefix="/asistencias", tags=["Asistencia de Doentes"])
+router = APIRouter(prefix="/asistencias", tags=["Asistencia de docentes"])
 
 def _salida(a: Asistencia, d: Docente, h: Horario) -> AsistenciaOut:
     entrada = a.tipo == "entrada"
