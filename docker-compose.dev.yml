@@ -1,14 +1,23 @@
+# Desarrollo con SQLite. Ejecutar solo con -f docker-compose.dev.yml.
+name: asistencia-pruebas-sqlite
 services:
-  db:
+  pruebas:
+    build:
+      context: ./backend
+      args:
+        WITH_TORCH: "true"
+    command: uvicorn app.dev.main:app --host 0.0.0.0 --port 8001
     ports:
-      - "5432:5432"
-
-  backend:
-    ports:
-      - "8000:8000"
+      - "127.0.0.1:8001:8001"
+    environment:
+      MODELO_PATH: /app/ai/modelo_siamesa-v1.pt
+      UMBRAL_PATH: /app/ai/umbral_final.json
+      ZONA_HORARIA: ${ZONA_HORARIA:-America/Ciudad_Juarez}
+      ANTIREBOTE_SEGUNDOS: ${ANTIREBOTE_SEGUNDOS:-60}
     volumes:
-      - ./backend/app:/app/app
-      - ./backend/models:/app/models:ro
-    command: >
-      sh -c "alembic upgrade head &&
-             uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
+      - ./backend/app:/app/app:ro
+      - ./backend/tests:/app/tests:ro
+      - ./backend/ai:/app/ai:ro
+      - datos_sqlite:/app/.local
+volumes:
+  datos_sqlite:

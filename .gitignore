@@ -23,3 +23,5 @@ backend/models/*
 backend/pruebas/yo
 backend/pruebas/otra
 backend/pruebas
+backend/.local/
+*.sqlite3*

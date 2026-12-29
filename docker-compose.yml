@@ -37,7 +37,7 @@ services:
       ANTIREBOTE_SEGUNDOS: ${ANTIREBOTE_SEGUNDOS:-60}  
     volumes:
       - ./backend:/app
-      # pesos entrenados se montan ene solo lectura
+      - ./backend/ai:/app/ai:ro
     depends_on:
       db:
         condition: service_healthy

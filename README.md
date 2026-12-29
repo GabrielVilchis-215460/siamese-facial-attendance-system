@@ -28,6 +28,12 @@ Sistema de **checador de asistencia docente** que identifica a cada docente medi
   <img src="https://img.shields.io/badge/Nginx-009639?style=for-the-badge&logo=nginx&logoColor=white"/>
 </p>
 
+## Pruebas de registro con SQLite
+
+Para trabajar con `curl` sin escribir en PostgreSQL, sigue la [guía de pruebas aisladas](docs/pruebas-sqlite.md). El servidor de pruebas escucha en **127.0.0.1:8001**. Levántalo con `docker compose -f docker-compose.dev.yml up -d --build`. El archivo de desarrollo es independiente. La API normal del puerto 8000 sigue usando PostgreSQL mediante `docker-compose.yml`.
+
+Consulta también las [notas del modelo y la calibración](docs/modelo-siamesa.md) antes de interpretar los resultados.
+
 ## 🛠️ Instrucciones de Uso
 
 ### 📋 Requisitos
