@@ -2,7 +2,7 @@ import numpy as np
 from sqlalchemy import func, select
 from app.models import Docente, Embedding
 from app.api.v1.Registro_docentes.service import embedding_vigente, embeddings_vigentes
-from tests.conftest import alta, capturas, png
+from .helpers import alta, capturas, png
 
 def test_alta_guarda_docente_y_embedding_promedio_normalizado(client, db, ajustes):
     r = alta(client, capturas())
@@ -51,15 +51,15 @@ def test_imagen_demasiado_pequena(client):
 
 def test_listado_y_detalle(client):
     alta(client, capturas())
-    assert len(client.get("/docentes").json()) == 1
-    assert client.get("/docentes?activo=false").json() == []
-    assert client.get("/docentes/1").json()["numero_empleado"] == "E001"
-    assert client.get("/docentes/99").status_code == 404
+    assert len(client.get("/api/v1/docentes").json()) == 1
+    assert client.get("/api/v1/docentes?activo=false").json() == []
+    assert client.get("/api/v1/docentes/1").json()["numero_empleado"] == "E001"
+    assert client.get("/api/v1/docentes/99").status_code == 404
 
 def test_recaptura_agrega_embedding_nuevo_y_ese_es_el_vigente(client, db, ajustes):
     alta(client, capturas())
     viejo = embedding_vigente(db, 1, ajustes).vector
-    r = client.put("/docentes/1/rostro", files=[
+    r = client.put("/api/v1/docentes/1/rostro", files=[
         ("imagenes", (f"{i}.png", b, "image/png")) for i, b in enumerate(capturas(base=(60, 180, 120)))])
     assert r.status_code == 200 and r.json()["dimension"] == 3
     assert db.scalar(select(func.count()).select_from(Embedding)) == 2  # historial conservado
@@ -72,8 +72,8 @@ def test_recaptura_docente_deshabilitado_o_inexistente(client, db):
     from datetime import datetime, timezone
     d.deshabilitar(datetime.now(timezone.utc)); db.commit()
     files = [("imagenes", (f"{i}.png", b, "image/png")) for i, b in enumerate(capturas())]
-    assert client.put("/docentes/1/rostro", files=files).status_code == 409
-    assert client.put("/docentes/77/rostro", files=files).status_code == 404
+    assert client.put("/api/v1/docentes/1/rostro", files=files).status_code == 409
+    assert client.put("/api/v1/docentes/77/rostro", files=files).status_code == 404
 
 def test_embeddings_vigentes_solo_de_docentes_activos(client, db, ajustes):
     alta(client, capturas())
@@ -110,3 +110,19 @@ def test_umbral_desde_archivo_y_version_desde_nombre_del_modelo(tmp_path, monkey
     get_ajustes.cache_clear()
     assert get_ajustes().umbral_distancia == 0.99
     get_ajustes.cache_clear()
+
+def test_campos_en_blanco_no_crean_docentes(client, db):
+    for clave in ("nombre", "apellido", "numero_empleado"):
+        assert alta(client, capturas(), **{clave: "   "}).status_code == 422
+    assert db.scalar(select(func.count()).select_from(Docente)) == 0
+
+def test_embedding_nulo_o_no_finito_no_se_guarda(client, db, monkeypatch):
+    from .helpers import ExtractorFalso
+
+    for valor in (0.0, np.nan, np.inf):
+        monkeypatch.setattr(ExtractorFalso, "embeddings", lambda self, lote: np.full((len(lote), 3), valor))
+        respuesta = alta(client, capturas())
+        assert respuesta.status_code == 422
+        assert len(respuesta.json()["detail"]["imagenes"]) == 10
+    assert db.scalar(select(func.count()).select_from(Docente)) == 0
+    assert db.scalar(select(func.count()).select_from(Embedding)) == 0
