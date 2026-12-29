@@ -1,19 +1,22 @@
 from fastapi import FastAPI
 from app.api.v1.routers import api_router
 
-app = FastAPI(
-    title="Sistema de Asistencia Laboral Mediante Reconocimiento Facial con Redes Siamesas y Analítica de Comportamiento de Asistencia",
-    docs_url="/docs"
-)
+def crear_app(*, lifespan=None) -> FastAPI:
+    api = FastAPI(
+        title="Sistema de Asistencia Laboral Mediante Reconocimiento Facial con Redes Siamesas y Analítica de Comportamiento de Asistencia",
+        docs_url="/docs",
+        lifespan=lifespan,
+    )
+    api.include_router(api_router)
 
-# Listado de todos los endpoints
-app.include_router(api_router)
+    @api.get("/")
+    def read_root():
+        return {"mensaje": "Bienvenido al Sistema de Asistencia Laboral", "docs": "/docs"}
 
-@app.get("/")
-def read_root():
-    return {"mensaje": "Bienvenido al Sistema de Asistencia Laboral", "docs": "/api/docs"}
+    @api.get("/api/health")
+    def health():
+        return {"estado": "ok"}
 
-@app.get("/api/health")
-def health():
-    return {"estado": "ok"}
+    return api
 
+app = crear_app()
