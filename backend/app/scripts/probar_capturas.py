@@ -34,7 +34,7 @@ def main() -> None:
     if not 2 <= len(sys.argv) <= 3:
         raise SystemExit(__doc__)
     aj, extractor = get_ajustes(), get_extractor()
-    print(f"Modelo: {aj.modelo_version} | umbral: {aj.umbral_distancia:.4f}\n")
+    print(f"Modelo: {aj.version_embedding} | umbral: {aj.umbral_distancia:.4f}\n")
 
     nombres, emb = embeddings_de(Path(sys.argv[1]), extractor, aj)
     promedio = promediar(emb, aj.normalizar_embeddings)

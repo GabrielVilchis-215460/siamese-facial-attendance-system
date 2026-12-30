@@ -3,9 +3,13 @@
 Lee pruebas/consulta y compara cada foto contra el registro en SQLite.
 No crea archivos, no marca asistencia y no imprime el embedding.
 """
-import argparse, base64, hashlib, json, sys, subprocess
+import argparse
+import base64
+import hashlib
+import json
 from pathlib import Path
 import subprocess
+import sys
 
 # Se ejecuta dentro del servicio de desarrollo, con su modelo y su configuración.
 CONSULTA = r'''
@@ -29,11 +33,11 @@ try:
             JOIN docentes AS d ON d.id = e.docente_id
             WHERE d.id = ? AND d.activo = 1 AND e.modelo_version = ?
             ORDER BY e.creado_en DESC, e.id DESC LIMIT 1
-        """, (docente, aj.modelo_version)).fetchone()
+        """, (docente, aj.version_embedding)).fetchone()
 except sqlite3.Error as exc:
     raise SystemExit(f"No se pudo consultar SQLite de desarrollo: {exc}")
 if fila is None:
-    raise SystemExit(f"Sin registro activo para docente {docente} y modelo {aj.modelo_version}.")
+    raise SystemExit(f"Sin registro activo para docente {docente} y modelo {aj.version_embedding}.")
 ref = np.asarray(json.loads(fila[1]), dtype=np.float32)
 if ref.ndim != 1 or filas_invalidas(ref[None, :]).any():
     raise SystemExit("El vector guardado no es válido.")
@@ -41,7 +45,7 @@ try:
     extractor = get_extractor()
 except ModeloNoDisponible as exc:
     raise SystemExit(str(exc))
-print(f"Docente {docente} | embedding {fila[0]} | {aj.modelo_version} | {ref.size} dimensiones")
+print(f"Docente {docente} | embedding {fila[0]} | {aj.version_embedding} | {ref.size} dimensiones")
 print(f"Umbral de distancia: {aj.umbral_distancia:.7f} (se acepta si d <= umbral)")
 valores = []
 invalidas = 0
@@ -73,11 +77,13 @@ print(f"Aceptadas: {aceptadas}/{len(valores)} | Rechazadas: {len(valores)-acepta
 print(f"Distancia mínima: {min(valores):.6f} | Media: {np.mean(valores):.6f} | Máxima: {max(valores):.6f}")
 '''
 
+
 def fotos(carpeta):
     if not carpeta.is_dir():
         return []
     return sorted(p for p in carpeta.iterdir()
                   if p.is_file() and p.suffix.lower() in {".jpg", ".jpeg", ".png"})
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)

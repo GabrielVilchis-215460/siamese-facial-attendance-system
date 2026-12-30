@@ -5,9 +5,18 @@ El HTML contiene vistas de las fotos. El CSV contiene métricas, sin imágenes n
 """
 from __future__ import annotations
 
-import argparse, base64, csv, hashlib, json, os, sqlite3, subprocess, sys, webbrowser
+import argparse
+import base64
+import csv
 from datetime import datetime
+import hashlib
+import json
+import os
 from pathlib import Path
+import sqlite3
+import subprocess
+import sys
+import webbrowser
 from contextlib import closing
 
 BACKEND = Path(__file__).resolve().parents[2]
@@ -91,7 +100,8 @@ def procesar(docente):
     from app.config.ajustes import get_ajustes
     from app.ml.extractor import get_extractor
 
-    aj = get_ajustes()
+    from dataclasses import replace
+    aj = replace(get_ajustes(), preprocesamiento="central")
     eid, ref = referencia(BACKEND / ".local/pruebas.sqlite3", docente, aj.modelo_version)
     extractor = get_extractor()
     print(json.dumps(dict(docente=docente, embedding=eid, modelo=aj.modelo_version,
@@ -183,6 +193,8 @@ def guardar(destino, meta, filas):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--comparar", action="store_true", help="Recalcular V1 y V2 con las mismas fotos de registro.")
+    parser.add_argument("--registro", type=Path, default=Path("pruebas/registro"))
     parser.add_argument("--docente", type=int, default=1)
     parser.add_argument("--carpeta", type=Path, action="append",
                         help="Relativa a backend. Se puede repetir. Por defecto, pruebas/consulta, yo y otra.")
@@ -206,11 +218,21 @@ def main():
     if not compose.is_file():
         parser.error(f"No se encontró {compose}")
     comando = ["docker", "compose", "-f", str(compose), "exec", "-T", "pruebas",
-               "python", "-u", "-m", MODULO, "--procesar", "--docente"]
-    meta, filas = consultar(grupos, args.docente, BACKEND / "pruebas/registro", comando)
+               "python", "-u", "-m"]
+    if args.comparar:
+        from app.scripts import comparar_preprocesamientos as comparador
+        modo = "V1-V2"
+        meta, filas = comparador.consultar(grupos, args.docente, BACKEND / args.registro,
+                                          comando + [comparador.MODULO])
+        escribir = comparador.guardar
+    else:
+        modo = "V1"
+        meta, filas = consultar(grupos, args.docente, BACKEND / args.registro,
+                                comando + [MODULO, "--procesar", "--docente"])
+        escribir = guardar
     base = args.salida or Path(os.getenv("LOCALAPPDATA") or Path.home() / ".local/share") / "AsistenciaDocente"
-    destino = base.resolve() / f"V1-docente-{args.docente}-{datetime.now():%Y%m%d-%H%M%S-%f}"
-    informe = guardar(destino, meta, filas)
+    destino = base.resolve() / f"{modo}-docente-{args.docente}-{datetime.now():%Y%m%d-%H%M%S-%f}"
+    informe = escribir(destino, meta, filas)
     print(f"\nHTML privado con vistas de fotos: {informe}\nCSV sin fotos: {destino / 'distancias.csv'}")
     if args.abrir:
         webbrowser.open(informe.as_uri())
