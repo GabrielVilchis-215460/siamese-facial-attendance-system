@@ -1,21 +1,13 @@
 """Comparación pareada V1 y V2 sin modificar el alta ni marcar asistencias."""
 from __future__ import annotations
-
-import base64
-import csv
-import hashlib
-import json
-import subprocess
-import sys
+import base64, csv, hashlib, json, subprocess, sys
 from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
-
 from app.scripts import visualizar_preprocesamiento as vis
 
 MODULO = "app.scripts.comparar_preprocesamientos"
 CAMPOS = ("estado", "distancia", "margen", "motivo", "x", "y", "lado", "rostros", "confianza")
-
 
 def calcular_referencia(imagenes, aj, extractor):
     """Usa el mismo cálculo y las mismas validaciones del alta, sin abrir una sesión."""
@@ -34,7 +26,6 @@ def calcular_referencia(imagenes, aj, extractor):
     except CapturasInconsistentes as exc:
         return None, "Alta inconsistente: " + ", ".join(imagenes[i-1][0] for i in exc.indices)
     return np.asarray(resultado.vector, dtype=np.float32), ""
-
 
 def comparar_foto(datos, versiones, extractor):
     import numpy as np
@@ -79,14 +70,11 @@ def comparar_foto(datos, versiones, extractor):
         fila["delta"] = fila["v2"]["distancia"] - fila["v1"]["distancia"]
     return fila
 
-
 def omitida(estado, motivo):
     return {c: dict(estado=estado, motivo=motivo) for c in ("v1", "v2")}
 
-
 def emitir(obj):
     print(json.dumps(obj, allow_nan=False), flush=True)
-
 
 def ejecutar_motor(docente):
     import numpy as np
@@ -119,11 +107,9 @@ def ejecutar_motor(docente):
     for linea in sys.stdin.buffer:
         emitir(comparar_foto(base64.b64decode(linea.strip(), validate=True), versiones, extractor))
 
-
 def enviar(proc, datos):
     proc.stdin.write(datos + b"\n")
     proc.stdin.flush()
-
 
 def consultar(grupos, docente, registro, comando):
     filas, vistas = [], {}
@@ -169,11 +155,9 @@ def consultar(grupos, docente, registro, comando):
             raise RuntimeError("No se pudo completar el diagnóstico.")
     return meta, filas
 
-
 def resumen(parte):
     valor = f"{parte['distancia']:.6f} " if "distancia" in parte else ""
     return valor + parte["estado"]
-
 
 def guardar(destino, meta, filas):
     datos = json.dumps(dict(meta=meta, filas=filas), ensure_ascii=True,
@@ -191,7 +175,6 @@ def guardar(destino, meta, filas):
     informe = destino / "diagnostico.html"
     informe.write_text(html.replace("__DATOS_V2__", datos), encoding="utf-8")
     return informe
-
 
 if __name__ == "__main__":
     # Cerrar el canal también cuando el usuario cancela antes de enviar todas las fotos.

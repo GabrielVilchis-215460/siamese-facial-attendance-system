@@ -3,13 +3,8 @@
 Lee pruebas/consulta y compara cada foto contra el registro en SQLite.
 No crea archivos, no marca asistencia y no imprime el embedding.
 """
-import argparse
-import base64
-import hashlib
-import json
+import argparse, base64, hashlib, json, subprocess, sys
 from pathlib import Path
-import subprocess
-import sys
 
 # Se ejecuta dentro del servicio de desarrollo, con su modelo y su configuración.
 CONSULTA = r'''
@@ -77,13 +72,11 @@ print(f"Aceptadas: {aceptadas}/{len(valores)} | Rechazadas: {len(valores)-acepta
 print(f"Distancia mínima: {min(valores):.6f} | Media: {np.mean(valores):.6f} | Máxima: {max(valores):.6f}")
 '''
 
-
 def fotos(carpeta):
     if not carpeta.is_dir():
         return []
     return sorted(p for p in carpeta.iterdir()
                   if p.is_file() and p.suffix.lower() in {".jpg", ".jpeg", ".png"})
-
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -134,7 +127,6 @@ def main():
             return proceso.wait()
     except FileNotFoundError as exc:
         raise SystemExit(f"No se encontró {exc.filename}. Comprueba Docker y las rutas.") from exc
-
 
 if __name__ == "__main__":
     sys.exit(main())

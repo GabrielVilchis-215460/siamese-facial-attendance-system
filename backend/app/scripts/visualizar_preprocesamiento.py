@@ -4,19 +4,9 @@ Desde backend ejecuta python -m app.scripts.visualizar_preprocesamiento --abrir
 El HTML contiene vistas de las fotos. El CSV contiene métricas, sin imágenes ni vectores.
 """
 from __future__ import annotations
-
-import argparse
-import base64
-import csv
+import argparse, base64, csv, hashlib, json, os, sqlite3, subprocess, sys, webbrowser
 from datetime import datetime
-import hashlib
-import json
-import os
 from pathlib import Path
-import sqlite3
-import subprocess
-import sys
-import webbrowser
 from contextlib import closing
 
 BACKEND = Path(__file__).resolve().parents[2]
@@ -26,7 +16,6 @@ CAMPOS = ("grupo", "archivo", "estado", "distancia", "margen", "motivo",
           "ancho", "alto", "x", "y", "lado")
 META = ("fecha", "docente", "embedding", "modelo", "dimension", "umbral",
         "tamano", "media", "desv", "fraccion", "cx", "cy", "normalizar")
-
 
 def referencia(ruta, docente, version):
     """Solo lectura. Mismo criterio de vigencia que en Registro_docentes.service."""
@@ -46,7 +35,6 @@ def referencia(ruta, docente, version):
         raise ValueError("Vector de referencia inválido.")
     return fila[0], vector
 
-
 def vista(rgb, limite=640, png=False):
     import cv2
     if max(rgb.shape[:2]) > limite:
@@ -59,7 +47,6 @@ def vista(rgb, limite=640, png=False):
     if not ok:
         raise ValueError("No se pudo generar la vista previa.")
     return f"data:image/{formato};base64," + base64.b64encode(img).decode("ascii")
-
 
 def analizar(datos, aj, extractor, ref):
     """Usa el tensor real de la API. Las vistas JPEG nunca intervienen en el cálculo."""
@@ -93,7 +80,6 @@ def analizar(datos, aj, extractor, ref):
                 original=vista(original), recorte=vista(recorte, 480),
                 entrada=vista(rgb, aj.entrada_tamano, png=True))
 
-
 def procesar(docente):
     """Protocolo de una línea JSON por imagen. Solo se ejecuta en el contenedor."""
     import cv2
@@ -117,20 +103,17 @@ def procesar(docente):
             salida = dict(estado="Inválida", motivo=str(exc).splitlines()[0])
         print(json.dumps(salida, allow_nan=False), flush=True)
 
-
 def fotos(carpeta):
     if not carpeta.is_dir():
         return []
     return sorted((p for p in carpeta.iterdir() if p.is_file() and
                    p.suffix.lower() in {".jpg", ".jpeg", ".png"}), key=lambda p:p.name.casefold())
 
-
 def recibir(proc):
     linea = proc.stdout.readline()
     if not linea:
         raise RuntimeError("El proceso terminó sin responder. Verifica el servicio pruebas y el modelo.")
     return json.loads(linea)
-
 
 def consultar(grupos, docente, registro, comando):
     filas, vistas = [], {}
@@ -169,12 +152,10 @@ def consultar(grupos, docente, registro, comando):
             raise RuntimeError("Falló el análisis dentro de Docker.")
     return meta, filas
 
-
 def celda(v):
     if isinstance(v, str) and v.lstrip().startswith(("=", "+", "-", "@")):
         return "'" + v
     return v
-
 
 def guardar(destino, meta, filas):
     contenido = json.dumps(dict(meta=meta, filas=filas), ensure_ascii=True,
@@ -189,7 +170,6 @@ def guardar(destino, meta, filas):
     informe = destino / "diagnostico.html"
     informe.write_text(html, encoding="utf-8")
     return informe
-
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -236,7 +216,6 @@ def main():
     print(f"\nHTML privado con vistas de fotos: {informe}\nCSV sin fotos: {destino / 'distancias.csv'}")
     if args.abrir:
         webbrowser.open(informe.as_uri())
-
 
 if __name__ == "__main__":
     try:
