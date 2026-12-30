@@ -15,7 +15,7 @@ backend/models/*
 *.pt
 *.pth
 *.onnx
-!backend/ai/face_detection_yunet_2026may.onnx
+backend/ai/face_detection_yunet_2026may.onnx
 .ipynb_checkpoints/
 .ipynb
 .DS_Store
