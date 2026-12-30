@@ -8,7 +8,7 @@ Se corre desde /app dentro del contenedor del proyecto.
 
 Desde el contenedor:
 
-    docker compose exec backend python -m app.utils.seed --reset --bloques-min 7 --bloques-max 7 --perfiles perfiles_simulados.csv --salida asistencias_simuladas.csv
+    docker compose exec backend python -m app.scripts.seed --reset --bloques-min 7 --bloques-max 7 --perfiles perfiles_simulados.csv --salida asistencias_simuladas.csv
 
 Lee la conexión de DATABASE_URL (driver síncrono, p. ej. postgresql+psycopg://...).
 Con la misma --semilla produce siempre los mismos delta_min, ausencias y perfiles, se use o no

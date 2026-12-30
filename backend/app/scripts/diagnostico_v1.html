@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'">
+<title>Diagnóstico V1 · Recorte central</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#182f39;--muted:#526571;--line:#d8e2e3;--teal:#006c63;--paper:#f3f6f6}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.48 system-ui,sans-serif}
+main,header>div{width:min(1420px,94%);margin:auto}
+header{background:#102d39;color:white;padding:18px 0}
+header>div,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header b,label,small,.tag{font-size:12px;letter-spacing:.07em;font-weight:680;text-transform:uppercase}
+header b{color:#87e2cd}header span{font-size:13px;color:#d3e9ed}
+h1{font-size:clamp(24px,3vw,33px);letter-spacing:-.035em;margin:22px 0 3px}
+p{margin:5px 0;color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));margin:20px 0;gap:10px}
+.stats section,article,aside{background:white;border:1px solid var(--line);border-radius:12px;min-width:0}
+.stats section{padding:12px 17px}.stats strong{display:block;font-size:24px;font-variant-numeric:tabular-nums}
+small,label{color:var(--muted)}
+.layout{display:grid;grid-template-columns:minmax(280px,26%) 1fr;gap:16px;align-items:start}
+aside{overflow:hidden}article{padding:20px}
+nav{display:grid;grid-template-columns:auto minmax(0,1fr);padding:14px;gap:8px}nav select{width:100%}select,button{color:inherit;background:white;font:inherit;cursor:pointer}
+select{border:1px solid #c4d2d4;padding:7px;border-radius:6px;max-width:100%;flex:1;font-size:14px;min-width:0}
+button{border:1px solid var(--line);border-radius:7px;padding:5px 12px}
+button:hover{background:#eff7f7}button:focus-visible,select:focus-visible{outline:3px solid #ecb037;outline-offset:-3px}
+#lista{max-height:510px;overflow:auto}
+#lista button{border:0;border-top:1px solid var(--line);border-radius:0;display:grid;width:100%;grid-template-columns:minmax(0,1fr) auto;gap:10px;text-align:left;padding:12px 15px;align-items:center}
+#lista button[aria-current=true]{background:#e1f3ef;box-shadow:inset 4px 0 var(--teal)}
+#lista span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+#lista small{display:block;font-size:11px;white-space:nowrap;text-transform:none;letter-spacing:0}
+.mono{font:600 14px ui-monospace,Consolas,monospace}
+h2{font-size:20px;overflow-wrap:anywhere;margin:0;letter-spacing:-.02em}
+.tag{display:inline-block;background:#edf1f3;padding:5px 10px;border-radius:6px}
+.ok{color:#006158}.bad{color:#b43e21}.tag.ok{background:#d7f3e9}.tag.bad{background:#ffebe1}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:19px 0}
+figure{margin:0;min-width:0}.stage{aspect-ratio:1;display:grid;place-items:center;background:#102630;border-radius:8px;overflow:hidden}
+img{display:block;max-width:100%;max-height:100%}.stage>img{width:100%;height:100%;object-fit:contain}
+#entrada{image-rendering:pixelated}
+#marco{position:relative}#marco img{width:100%}
+#caja{position:absolute;outline:2px solid #65ffdf;box-shadow:0 0 0 900px #00152575}
+figcaption{padding-top:8px;font-weight:650;font-size:14px}figcaption span{display:block;color:var(--muted);font-size:13px;font-weight:400}
+.panel{padding:16px;background:#f3f7f7;border-radius:9px;margin-top:16px}
+#valor{font-size:23px;font-weight:700}.track{position:relative;background:linear-gradient(to right,#93dace var(--umbral),#f1c3b0 var(--umbral));height:8px;margin:17px 6px 8px;border-radius:8px}
+#corte,#punto{position:absolute;transform:translate(-50%,-50%);top:50%;background:var(--ink)}
+#corte{height:24px;width:2px;left:var(--umbral)}#punto{width:17px;height:17px;box-shadow:0 0 0 1px var(--ink);border:3px solid white;border-radius:100%}
+.escala,footer{color:var(--muted);font-size:13px}footer{padding:20px 0 32px}
+details{border-top:1px solid var(--line);margin-top:17px;padding-top:12px;font-size:14px}
+summary{cursor:pointer;font-weight:650}
+[hidden]{display:none!important}
+@media(max-width:920px){.layout{grid-template-columns:1fr}#lista{max-height:180px}.stats{grid-template-columns:1fr 1fr}article{padding:14px}}
+@media(max-width:570px){.grid{grid-template-columns:1fr}.stage{max-width:360px;margin:auto}.stats section{padding:10px}.stats strong{font-size:19px}small{font-size:11px}figcaption{text-align:center}}
+</style>
+<header><div><b>Asistencia docente &nbsp; / &nbsp; V1</b><span id="modelo"></span></div></header>
+<main>
+<h1>Diagnóstico del recorte central</h1>
+<p id="sub"></p>
+<div class="stats">
+<section><small>Consultas válidas</small><strong id="n"></strong></section>
+<section><small>Aceptadas / válidas</small><strong id="aceptadas"></strong></section>
+<section><small>Distancia media</small><strong id="media"></strong></section>
+<section><small>Umbral de distancia</small><strong id="umbral"></strong></section>
+</div>
+<div class="layout">
+<aside>
+<nav><label for="grupo">Carpeta</label><select id="grupo"><option value="">Todas</option></select>
+<label for="estado">Resultado</label><select id="estado"><option value="">Todos</option></select></nav>
+<div id="lista"></div>
+</aside>
+<article>
+<div class="row"><small id="indice"></small><div><button id="ant" aria-label="Anterior">←</button> <button id="sig" aria-label="Siguiente">→</button></div></div>
+<div class="row"><h2 id="nombre"></h2><span class="tag" id="resultado"></span></div>
+<p id="motivo"></p>
+<div id="vistas">
+<div class="grid">
+<figure><div class="stage"><div id="marco"><img id="original" alt="Imagen con el área del recorte"><i id="caja"></i></div></div>
+<figcaption>01 · Original<span id="dim1"></span></figcaption></figure>
+<figure><div class="stage"><img id="recorte" alt="Región cuadrada conservada"></div>
+<figcaption>02 · Recorte central<span id="dim2"></span></figcaption></figure>
+<figure><div class="stage"><img id="entrada" alt="Tensor de entrada representado en RGB"></div>
+<figcaption>03 · Entrada a la red<span id="dim3"></span></figcaption></figure>
+</div>
+<p>El marco indica la región que conserva la V1. La tercera vista amplía los píxeles del tensor y revierte la normalización para mostrar los colores.</p>
+<div class="panel">
+<div class="row"><div><small>Distancia euclidiana</small><br><span id="valor" class="mono"></span></div><b id="margen"></b></div>
+<div class="track"><i id="corte"></i><i id="punto"></i></div>
+<div class="row escala"><span>0 · Más cerca</span><span id="regla"></span><span id="max"></span></div>
+</div></div>
+<details><summary>Cómo interpretar los resultados</summary>
+<p>Se compara cada captura con el embedding guardado de un solo docente. Una aceptación indica cercanía a la referencia. Para una persona distinta, una aceptación sería un falso positivo.</p>
+<p>El resumen usa las filas visibles con distancia válida. No cuenta archivos duplicados ni inválidos. El promedio combinado de varias identidades no mide la precisión.</p>
+<p id="param"></p></details>
+</article>
+</div>
+<footer id="pie"></footer>
+</main>
+<script type="application/json" id="datos">__DATOS_V1__</script>
+<script>
+const $=id=>document.getElementById(id), put=(id,t)=>$(id).textContent=t;
+const {meta:m,filas}=JSON.parse($('datos').textContent);
+const clase=f=>f.estado==='Aceptada'?'ok':f.estado==='Rechazada'?'bad':'';
+const fmt=v=>v==null?'—':v.toFixed(6);
+const max=Math.max(2,m.umbral,...filas.map(f=>f.distancia||0));
+let rows=[],pos=0;
+put('modelo',m.modelo+' · '+m.dimension+' dimensiones · '+m.fecha.slice(0,10));
+put('sub','Docente '+m.docente+'  ·  Embedding '+m.embedding+'  ·  '+Math.round(100*m.fraccion)+' % del lado menor  ·  Comparación 1:1');
+put('umbral',m.umbral.toFixed(7));
+put('param','Centro relativo ('+m.cx+', '+m.cy+'). Media de entrada '+m.media+' y desviación '+m.desv+'. Normalización L2 '+(m.normalizar?'activa.':'inactiva.'));
+put('regla','Se acepta si d ≤ '+m.umbral.toFixed(7)); put('max',max+' · Más lejos');
+document.documentElement.style.setProperty('--umbral',100*m.umbral/max+'%');
+put('pie','Uso privado · Este HTML incluye vistas de las capturas. '+(m.altas?'Se revisaron copias exactas contra la carpeta local de registro.':'Falta la carpeta local de registro para verificar coincidencias con el alta.')+' · '+m.fecha);
+for(const k of ['grupo','estado']){
+  for(const v of new Set(filas.map(f=>f[k]))) $(k).add(new Option(v,v));
+  $(k).onchange=filtrar;
+}
+function mostrar(i,scroll=false){
+  if(!rows.length)return;
+  pos=(i+rows.length)%rows.length;
+  const f=rows[pos];
+  Array.from($('lista').children).forEach((b,j)=>b.setAttribute('aria-current',j===pos));
+  if(scroll)$('lista').children[pos].scrollIntoView({block:'nearest'});
+  put('nombre',f.archivo);put('indice',f.grupo+'  /  '+(pos+1)+' de '+rows.length);
+  put('resultado',f.estado);$('resultado').className='tag '+clase(f);
+  put('motivo',f.motivo||'');$('vistas').hidden=f.distancia==null;
+  if(f.distancia==null)return;
+  for(const k of ['original','recorte','entrada']) $(k).src=f[k];
+  $('marco').style.width=Math.min(100,100*f.ancho/f.alto)+'%';
+  Object.assign($('caja').style,{left:100*f.x/f.ancho+'%',top:100*f.y/f.alto+'%',width:100*f.lado/f.ancho+'%',height:100*f.lado/f.alto+'%'});
+  put('dim1',f.ancho+' × '+f.alto+' px');put('dim2',f.lado+' × '+f.lado+' px');put('dim3',m.tamano+' × '+m.tamano+' px · RGB');
+  put('valor',fmt(f.distancia));$('valor').className='mono '+clase(f);
+  put('margen',f.margen===0?'En el umbral':fmt(Math.abs(f.margen))+(f.margen>0?' por debajo del umbral':' por encima del umbral'));
+  $('punto').style.left=100*f.distancia/max+'%';
+}
+function filtrar(){
+  rows=filas.filter(f=>['grupo','estado'].every(k=>!$(k).value||f[k]===$(k).value));
+  const validas=rows.filter(f=>f.distancia!=null);
+  put('n',validas.length+' de '+rows.length);put('aceptadas',validas.filter(f=>f.estado==='Aceptada').length+' / '+validas.length);
+  put('media',validas.length?fmt(validas.reduce((s,f)=>s+f.distancia,0)/validas.length):'—');
+  $('lista').replaceChildren();
+  rows.forEach((f,i)=>{
+    const b=document.createElement('button'), name=document.createElement('span'), status=document.createElement('small'), val=document.createElement('span');
+    name.textContent=f.archivo;status.textContent=f.grupo+' · '+f.estado;status.className=clase(f);name.append(status);
+    val.textContent=fmt(f.distancia);val.className='mono';b.append(name,val);b.title=f.archivo;
+    b.onclick=()=>mostrar(i);$('lista').append(b);
+  });
+  $('ant').disabled=$('sig').disabled=rows.length<2;
+  if(!rows.length){put('nombre','Sin capturas para estos filtros');for(const id of ['indice','resultado','motivo'])put(id,'');$('vistas').hidden=true;return}
+  const primero=rows.findIndex(f=>f.distancia!=null);
+  mostrar(Math.max(0,primero));
+}
+$('ant').onclick=()=>mostrar(pos-1,true);$('sig').onclick=()=>mostrar(pos+1,true);
+document.addEventListener('keydown',e=>{if(e.target.tagName==='SELECT')return;if(e.key==='ArrowLeft')mostrar(pos-1,true);if(e.key==='ArrowRight')mostrar(pos+1,true)});
+filtrar();
+</script></html>

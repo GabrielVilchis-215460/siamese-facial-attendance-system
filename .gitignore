@@ -15,8 +15,16 @@ backend/models/*
 *.pt
 *.pth
 *.onnx
+backend/ai/face_detection_yunet_2026may.onnx
 .ipynb_checkpoints/
 .ipynb
 .DS_Store
 .idea/
 .vscode/
+backend/pruebas/yo
+backend/pruebas/otra
+backend/pruebas
+backend/registros
+backend/consultas
+backend/.local/
+*.sqlite3*

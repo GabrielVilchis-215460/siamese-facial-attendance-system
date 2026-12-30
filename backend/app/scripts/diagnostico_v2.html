@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="es"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>Comparación de recortes · V1 y V2</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f7;color:#132b36;font:15px/1.45 "Segoe UI",system-ui,sans-serif}
+main{max-width:1280px;margin:auto;padding:28px 4%}header,.row,nav,.controls{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1,h2,p,figure{margin:0}h1{font-size:clamp(25px,3vw,34px);letter-spacing:-1.2px}h2{font-size:21px;overflow-wrap:anywhere}
+small,.muted{font-size:13px;color:#536a75}.label{color:#11675c;letter-spacing:1.4px;font-weight:700;font-size:12px;text-transform:uppercase}
+#config{margin:8px 0 20px;overflow-wrap:anywhere}.warn{padding:13px;border-left:4px solid #c4712f;background:#fff0df;margin:10px 0;overflow-wrap:anywhere}
+.controls{justify-content:flex-start;margin:18px 0 12px}select,button{border-radius:7px;padding:9px 12px;border:1px solid #c3d2d7;background:white;color:inherit;font:inherit;max-width:100%;cursor:pointer}
+button:hover,select:hover{border-color:#157969}button:disabled{opacity:.4;cursor:default}
+.controls label{display:grid;gap:4px;min-width:0;max-width:100%;font-size:13px;font-weight:600}.grow{flex:1 1 210px}
+#summary{display:grid;grid-template-columns:repeat(4,1fr);background:#13323e;padding:16px 20px;gap:16px;border-radius:12px;color:#fff}
+#summary small{color:#bdd4dc;display:block}#summary b{font-size:22px;font-variant-numeric:tabular-nums}
+article{background:white;border:1px solid #dee7ea;border-radius:14px;padding:22px;margin:10px 0}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:20px 0}
+.frame{display:grid;place-items:center;aspect-ratio:1;background:#edf2f4;border-radius:9px;overflow:hidden;color:#627881;padding:0;position:relative}
+.frame img{width:100%;height:100%;object-fit:contain;display:block;position:absolute;inset:0}.frame span{padding:14px;text-align:center}
+.box{position:absolute;border:2px solid var(--c);box-shadow:0 0 0 1px #0005}.v1{--c:#49e3bd}.v2{--c:#ffab4f}
+.line{display:inline-block;background:var(--c);height:4px;width:18px;margin:0 6px 3px 0}
+figcaption{margin-top:10px;font-weight:700}.score{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
+.tag{font-size:12px;background:#e8edef;color:#425861;border-radius:5px;padding:4px 9px}.tag[data-status=Aceptada]{color:#085748;background:#dcf6ee}.tag[data-status=Rechazada]{color:#a24020;background:#ffeadf}
+#delta{background:#f0f6f6;padding:14px;border-radius:8px;overflow-wrap:anywhere}footer{margin:16px 0;overflow-wrap:anywhere}
+@media(max-width:720px){.grid{grid-template-columns:1fr}.controls label{width:100%}#summary{grid-template-columns:1fr 1fr}article{padding:14px}main{padding:16px 4%}}
+[hidden]{display:none!important}
+</style></head>
+<body><main>
+<header><div><div class="label">Diagnóstico local · Solo lectura</div><h1>Recorte central y YuNet</h1></div><b id="who"></b></header>
+<p id="config" class="muted"></p><div id="warnings" role="alert"></div>
+<div class="controls">
+<label>Carpeta<select id="group"><option value="">Todas las carpetas</option></select></label>
+<label>Comparaciones<select id="filter"><option value="all">Todos los resultados</option><option value="changed">Cambió la decisión</option><option value="valid">Con ambas distancias</option><option value="missing">Sin par válido</option><option value="detection">Cero o varios rostros</option></select></label>
+<label class="grow">Fotografía<select id="file"></select></label>
+<label>Mostrar<select id="view"><option value="entrada">Entrada a la red</option><option value="recorte">Recorte antes de escalar</option></select></label>
+</div>
+<div id="summary"><div><small>Pares válidos / selección</small><b id="pairs"></b></div><div><small>Media V1 en pares</small><b id="avg1"></b></div><div><small>Media V2 en pares</small><b id="avg2"></b></div><div><small>Cambios de decisión</small><b id="changes"></b></div></div>
+<p id="missing" class="muted" style="margin:8px 0 16px"></p>
+<article id="detail">
+<div class="row"><div style="min-width:0"><div id="position" class="label"></div><h2 id="filename"></h2></div>
+<nav><button id="prev">← Anterior</button><button id="next">Siguiente →</button></nav></div>
+<div class="grid">
+<figure><div class="frame"><span id="empty"></span><img id="photo" alt="Fotografía original"><i id="boxv1" class="box v1"></i><i id="boxv2" class="box v2"></i></div>
+<figcaption>Original</figcaption><small id="size"></small><p style="margin-top:10px"><i class="line v1"></i>V1 central　<i class="line v2"></i>V2 YuNet</p></figure>
+<figure><div class="frame"><span id="reasonv1"></span><img id="imgv1" alt="Vista del recorte central"></div>
+<figcaption><i class="line v1"></i>V1 · Central</figcaption><small id="infov1"></small><div class="score"><b id="dv1"></b><span class="tag" id="tagv1"></span></div></figure>
+<figure><div class="frame"><span id="reasonv2"></span><img id="imgv2" alt="Vista del recorte de YuNet"></div>
+<figcaption><i class="line v2"></i>V2 · YuNet</figcaption><small id="infov2"></small><div class="score"><b id="dv2"></b><span class="tag" id="tagv2"></span></div></figure>
+</div>
+<p id="delta" aria-live="polite"></p>
+</article>
+<p class="muted">Una distancia menor indica más similitud con la referencia de ese método. Para otra identidad interesa mantener la distancia por encima del umbral. Una detección fallida queda fuera del cálculo de las medias.</p>
+<footer class="muted" id="foot"></footer>
+</main>
+<script type="application/json" id="datos">__DATOS_V2__</script>
+<script>
+"use strict";
+const {meta:m,filas:rows}=JSON.parse(document.getElementById('datos').textContent);
+const $=id=>document.getElementById(id), txt=(id,s)=>$(id).textContent=s;
+const fmt=x=>Number.isFinite(x)?x.toFixed(6):'—', paired=r=>Number.isFinite(r.delta);
+const changed=r=>paired(r)&&r.v1.estado!==r.v2.estado, detection=r=>['Sin rostro','Varios rostros'].includes(r.v2.estado);
+const filters={all:()=>true,valid:paired,changed,missing:r=>!paired(r),detection};
+let list=[],i=0;
+txt('who','Docente '+m.docente+' · '+m.modelo);
+txt('config',m.n+' fotos de registro por método · Entrada RGB de '+m.tamano+' × '+m.tamano+' px · Se acepta si d ≤ '+m.umbral.toFixed(7)+' · Margen YuNet '+(m.margen_yunet*100).toFixed(0)+' % por lado');
+txt('foot','Informe privado con fotografías · '+m.fecha+' · Control V1 en SQLite #'+m.embedding_control+' · V2 '+m.version_v2+' · Detector '+m.detector_px+' px · Confianza mínima '+m.confianza_minima);
+for(const message of m.avisos){const p=document.createElement('p');p.className='warn';p.textContent=message;$('warnings').append(p)}
+for(const group of new Set(rows.map(r=>r.grupo)))$('group').add(new Option(group,group));
+function update(){
+ list=rows.filter(r=>(!$('group').value||$('group').value===r.grupo)&&filters[$('filter').value](r));
+ const pairs=list.filter(paired), avg=k=>pairs.length?fmt(pairs.reduce((n,r)=>n+r[k].distancia,0)/pairs.length):'—';
+ txt('pairs',pairs.length+' / '+list.length);txt('avg1',avg('v1'));txt('avg2',avg('v2'));txt('changes',pairs.filter(changed).length);
+ txt('missing',list.length?'Sin par válido: '+(list.length-pairs.length)+' · Cero o varios rostros: '+list.filter(detection).length+' · Copias omitidas: '+list.filter(r=>r.v1.estado==='Duplicada').length:'No hay archivos con estos filtros.');
+ $('file').replaceChildren();list.forEach((r,j)=>$('file').add(new Option(r.grupo+' / '+r.archivo,j)));
+ $('detail').hidden=!list.length;$('file').disabled=!list.length;show(0);
+}
+function picture(id,src){const el=$(id);el.hidden=!src;if(src)el.src=src;else el.removeAttribute('src')}
+function show(j){
+ if(j<0||j>=list.length)return;
+ i=j;const r=list[i],view=$('view').value;$('file').selectedIndex=i;
+ $('prev').disabled=i===0;$('next').disabled=i===list.length-1;
+ txt('position',r.grupo+' · '+(i+1)+' de '+list.length);txt('filename',r.archivo);
+ picture('photo',r.original);txt('empty',r.original?'':'Sin vista disponible');
+ txt('size',r.original?r.ancho+' × '+r.alto+' px':'Archivo omitido');
+ for(const k of ['v1','v2']){
+  const v=r[k],box=$('box'+k),side=Math.max(r.ancho,r.alto);
+  box.hidden=!v.lado;
+  if(v.lado)Object.assign(box.style,{left:100*(v.x+(side-r.ancho)/2)/side+'%',top:100*(v.y+(side-r.alto)/2)/side+'%',width:100*v.lado/side+'%',height:100*v.lado/side+'%'});
+  picture('img'+k,v[view]);txt('reason'+k,v[view]?'':v.motivo||v.estado);
+  txt('info'+k,v.lado?'Recorte de '+v.lado+' × '+v.lado+' px'+(v.confianza?' · Confianza '+v.confianza.toFixed(3):''):'Sin recorte');
+  txt('d'+k,fmt(v.distancia));txt('tag'+k,v.estado);$('tag'+k).dataset.status=v.estado;
+ }
+ txt('delta',paired(r)?'Distancia V2 − V1 = '+(r.delta>0?'+':'')+fmt(r.delta)+(changed(r)?' · Cambió la decisión':' · Misma decisión'):'Sin comparación numérica. '+[...new Set([r.v1.motivo,r.v2.motivo].filter(Boolean))].join(' · '));
+}
+$('group').onchange=$('filter').onchange=update;
+$('file').onchange=()=>show($('file').selectedIndex);$('view').onchange=()=>show(i);
+$('prev').onclick=()=>show(i-1);$('next').onclick=()=>show(i+1);
+document.addEventListener('keydown',e=>{if(e.target.tagName==='SELECT')return;if(e.key==='ArrowLeft')show(i-1);if(e.key==='ArrowRight')show(i+1)});
+update();
+</script></body></html>
