@@ -5,18 +5,9 @@ El HTML contiene vistas de las fotos. El CSV contiene métricas, sin imágenes n
 """
 from __future__ import annotations
 
-import argparse
-import base64
-import csv
+import argparse, base64, csv, hashlib, json, os, sqlite3, subprocess, sys, webbrowser
 from datetime import datetime
-import hashlib
-import json
-import os
 from pathlib import Path
-import sqlite3
-import subprocess
-import sys
-import webbrowser
 from contextlib import closing
 
 BACKEND = Path(__file__).resolve().parents[2]
