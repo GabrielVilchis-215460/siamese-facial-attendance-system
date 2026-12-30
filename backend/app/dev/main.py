@@ -2,8 +2,9 @@
 from collections.abc import Iterator
 from contextlib import asynccontextmanager
 from pathlib import Path
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from sqlalchemy.orm import Session
+from app.config.ajustes import Ajustes, get_ajustes
 from app.config.database import get_db
 from app.dev.base import crear_sqlite
 from app.main import crear_app
@@ -30,8 +31,9 @@ def crear_app_sqlite(archivo: Path | None = None) -> FastAPI:
     api.dependency_overrides[get_db] = sesion_sqlite
 
     @api.get("/api/entorno")
-    def entorno():
-        return {"entorno": "pruebas", "base": "sqlite",
+    def entorno(aj: Ajustes = Depends(get_ajustes)):
+        return {"preprocesamiento": aj.preprocesamiento, "version_embedding": aj.version_embedding,
+                "entorno": "pruebas", "base": "sqlite",
                 "almacenamiento": "memoria" if archivo is None else "archivo"}
 
     return api

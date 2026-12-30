@@ -1,7 +1,7 @@
 """Lógica de negocio del registro de asistencia por rostro.
 
 Flujo de `registrar_asistencia` (una captura de la terminal):
-  1. Preprocesa y extrae el embedding (mismo recorte fijo que el alta; AR-02 sin detector).
+  1. Preprocesa y extrae el embedding (mismo preprocesamiento que el alta).
   2. Identifica 1:N contra los embeddings vigentes de docentes activos (AR-01, AR-07).
   3. Toma la hora del servidor (AR-04) y el horario guardado en la BD (AR-10).
   4. Elige bloque y tipo (entrada/salida) según ventanas de tiempo.

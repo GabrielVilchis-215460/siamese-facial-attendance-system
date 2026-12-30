@@ -47,6 +47,7 @@ class CapturasInconsistentes(ErrorRegistro):
         self.umbral = umbral
 
 # embedding promedio
+
 @dataclass(frozen=True)
 class EmbeddingPromedio:
     vector: list[float]
@@ -86,7 +87,7 @@ def extraer_embedding_promedio(
 
 def guardar_embedding(session: Session, docente_id: int, vector: list[float], aj: Ajustes) -> Embedding:
     """Inserta un nuevo embedding; el vigente es siempre el más reciente (no se sobrescribe)."""
-    emb = Embedding(docente_id=docente_id, vector=vector, modelo_version=aj.modelo_version)
+    emb = Embedding(docente_id=docente_id, vector=vector, modelo_version=aj.version_embedding)
     session.add(emb)
     session.flush()
     return emb
@@ -95,7 +96,7 @@ def embedding_vigente(session: Session, docente_id: int, aj: Ajustes) -> Embeddi
     """Embedding más reciente generado con la versión actual del modelo."""
     return session.scalars(
         select(Embedding)
-        .where(Embedding.docente_id == docente_id, Embedding.modelo_version == aj.modelo_version)
+        .where(Embedding.docente_id == docente_id, Embedding.modelo_version == aj.version_embedding)
         .order_by(Embedding.creado_en.desc(), Embedding.id.desc())
         .limit(1)
     ).first()
@@ -105,7 +106,7 @@ def embeddings_vigentes(session: Session, aj: Ajustes) -> dict[int, list[float]]
     filas = session.execute(
         select(Embedding.docente_id, Embedding.vector)
         .join(Docente, Docente.id == Embedding.docente_id)
-        .where(Docente.activo.is_(True), Embedding.modelo_version == aj.modelo_version)
+        .where(Docente.activo.is_(True), Embedding.modelo_version == aj.version_embedding)
         .order_by(Embedding.creado_en, Embedding.id)  # el último sobrescribe al anterior
     )
     return {docente_id: list(vector) for docente_id, vector in filas}
@@ -190,5 +191,5 @@ def listar_docentes(
 
 def ids_con_embedding_vigente(session: Session, aj: Ajustes) -> set[int]:
     return set(session.scalars(
-        select(Embedding.docente_id).where(Embedding.modelo_version == aj.modelo_version).distinct()
+        select(Embedding.docente_id).where(Embedding.modelo_version == aj.version_embedding).distinct()
     ))
