@@ -28,6 +28,8 @@ services:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
       ZONA_HORARIA: ${ZONA_HORARIA:-America/Ciudad_Juarez}
       # Modelo activo 
+      PREPROCESAMIENTO: ${PREPROCESAMIENTO:-central}
+      YUNET_MARGEN: ${YUNET_MARGEN:-0.20}
       MODELO_PATH: ${MODELO_PATH:-/app/ai/modelo_siamesa-v1.pt}
       UMBRAL_PATH: ${UMBRAL_PATH:-/app/ai/umbral_final.json}
       # Preprocesamiento

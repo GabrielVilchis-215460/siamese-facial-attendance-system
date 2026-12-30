@@ -10,6 +10,8 @@ services:
     ports:
       - "127.0.0.1:8001:8001"
     environment:
+      PREPROCESAMIENTO: ${PREPROCESAMIENTO:-central}
+      YUNET_MARGEN: ${YUNET_MARGEN:-0.20}
       MODELO_PATH: /app/ai/modelo_siamesa-v1.pt
       UMBRAL_PATH: /app/ai/umbral_final.json
       ZONA_HORARIA: ${ZONA_HORARIA:-America/Ciudad_Juarez}
